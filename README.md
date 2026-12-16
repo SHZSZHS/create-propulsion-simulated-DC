@@ -3,9 +3,22 @@
 This repository contains an unofficial 1.20.1 Forge adaptation of
 [Create Propulsion: Simulated](https://github.com/Propulsion-Team/create-propulsion-simulated).
 
-This port requires [Simulated-Project-DC](https://github.com/SHZSZHS/Simulated-Project-DC) as repositories.
+This port not affiliated with or endorsed by the upstream team.
 
-This port has only been partially tested in [DeceasedCraft](https://www.curseforge.com/minecraft/modpacks/deceasedcraft), The game may crash at any time or corrupt saved worlds, so use it with caution and back up your worlds.
+This port has only been partially tested in [DeceasedCraft](https://www.curseforge.com/minecraft/modpacks/deceasedcraft) under 1.20.1 Forge 47.4.10; other modpacks are untested. The game may crash at any time or corrupt saved worlds, so use it with caution and back up your worlds.
+
+Requirements: 
+
+- Minecraft 1.20.1
+- Forge 47.4.0
+- Create 6.0.8
+- Flywheel 1.0.5
+- Veil 1.0.0.296
+- [Sable-DC](https://github.com/SHZSZHS/sable-DC) 2.0.6
+- [Simulated-Project-DC](https://github.com/SHZSZHS/Simulated-Project-DC) 1.3.3
+- Java 17
+
+The download links below are for the upstream 1.21.1 release, not this port.
 
 ## Upstream README
 
