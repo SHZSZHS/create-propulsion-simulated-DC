@@ -1,5 +1,7 @@
 package dev.propulsionteam.propulsionsimulated.compat.computercraft;
 
+import net.minecraftforge.common.util.LazyOptional;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -9,8 +11,6 @@ import java.util.function.Function;
 import javax.annotation.Nullable;
 
 import dev.propulsionteam.propulsionsimulated.content.heat.engine.StirlingEngineBlockEntity;
-import dev.propulsionteam.propulsionsimulated.content.lidar.LidarBlockEntity;
-import dev.propulsionteam.propulsionsimulated.content.hydropump.HydropumpBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.platinum.CoralGeneratorBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.redstone_transmission.RedstoneTransmissionBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.creative_vector_thruster.CreativeVectorThrusterBlockEntity;
@@ -19,7 +19,6 @@ import dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.l
 import dev.propulsionteam.propulsionsimulated.content.thruster.thruster.ThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.VectorThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.thruster.thruster.creative_thruster.CreativeThrusterBlockEntity;
-import dev.propulsionteam.propulsionsimulated.content.thruster.rcs_thruster.RcsThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.thruster.solid_fuel_thruster.SolidFuelThrusterBlockEntity;
 import com.simibubi.create.compat.computercraft.AbstractComputerBehaviour;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -39,8 +38,6 @@ public class ComputerBehaviour extends AbstractComputerBehaviour {
 
     static {
         register(IonThrusterBlockEntity.class, IonThrusterPeripheral::new);
-        register(RcsThrusterBlockEntity.class, RcsThrusterPeripheral::new);
-        register(HydropumpBlockEntity.class, HydropumpPeripheral::new);
         register(ThrusterBlockEntity.class, ThrusterPeripheral::new);
         register(SolidFuelThrusterBlockEntity.class, SolidFuelThrusterPeripheral::new);
         register(CreativeVectorThrusterBlockEntity.class, CreativeVectorThrusterPeripheral::new);
@@ -50,7 +47,6 @@ public class ComputerBehaviour extends AbstractComputerBehaviour {
         register(CoralGeneratorBlockEntity.class, CoralGeneratorPeripheral::new);
         register(StirlingEngineBlockEntity.class, StirlingEnginePeripheral::new);
         register(RedstoneTransmissionBlockEntity.class, RedstoneTransmissionPeripheral::new);
-        register(LidarBlockEntity.class, LidarPeripheral::new);
     }
 
     public ComputerBehaviour(SmartBlockEntity blockEntity) {
@@ -90,17 +86,17 @@ public class ComputerBehaviour extends AbstractComputerBehaviour {
         return findPeripheralSupplier(blockEntity).orElseThrow(() ->
             new IllegalArgumentException("No peripheral available for " + blockEntity.getClass().getName()));
     }
-
+    /** 1.20.1 port: 2.0 的 ThrustersAPI 直接取外围设备实例做类型判断。 */
     public IPeripheral getPeripheral() {
-        if (peripheral == null)
-            peripheral = peripheralSupplier.get();
+        if (peripheral == null) peripheral = peripheralSupplier.get();
         return peripheral;
     }
 
-    @Override
-    public IPeripheral getPeripheralCapability() {
-        IPeripheral peripheral = getPeripheral();
-        return ComputerCraftConfig.isEnabled(peripheral.getClass()) ? peripheral : null;
+    public <T> LazyOptional<T> getPeripheralCapability() {
+        if (peripheral == null) {
+            peripheral = peripheralSupplier.get();
+        }
+        return (LazyOptional<T>) LazyOptional.of(() -> peripheral);
     }
 
     @Override

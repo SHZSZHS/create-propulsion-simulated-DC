@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.block.connected.CTSpriteShifter;
 import com.simibubi.create.foundation.block.connected.CTType;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 
 public class PropulsionSpriteShifts {
     public static final CTSpriteShiftEntry WING_TEXTURE = getCT(AllCTTypes.OMNIDIRECTIONAL, "wing");
@@ -24,8 +25,8 @@ public class PropulsionSpriteShifts {
 
     private static CTSpriteShiftEntry getCT(CTType type, String blockTextureName) {
         return CTSpriteShifter.getCT(type,
-            ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "block/" + blockTextureName),
-            ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "block/" + blockTextureName + "_connected")
+            new ResourceLocation(CreatePropulsion.ID, "block/" + blockTextureName),
+            new ResourceLocation(CreatePropulsion.ID, "block/" + blockTextureName + "_connected")
         );
     }
 }

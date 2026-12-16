@@ -1,0 +1,31 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "CCC",
+        "HBR",
+        "IPI"
+    ],
+    "key": {
+        "H": {
+            "item": "create:chute"
+        },
+        "R": {
+            "item": "create:propeller"
+        },
+        "I": {
+            "tag": "forge:plates/iron"
+        },
+        "C": {
+            "tag": "forge:plates/copper"
+        },
+        "B": {
+            "item": "create:blaze_burner"
+        },
+        "P": {
+            "item": "create:fluid_pipe"
+        }
+    },
+    "result": {
+        "item": "createpropulsion:liquid_burner"
+    }
+}

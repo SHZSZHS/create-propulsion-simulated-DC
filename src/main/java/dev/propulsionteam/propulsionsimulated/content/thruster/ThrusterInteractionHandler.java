@@ -28,7 +28,7 @@ public class ThrusterInteractionHandler {
             if (!thruster.getLevel().isClientSide()) {
                 thruster.setDyeId(null);
                 player.getInventory().placeItemBackInInventory(new ItemStack(
-                        BuiltInRegistries.ITEM.get(ResourceLocation.parse(currentDye))));
+                        BuiltInRegistries.ITEM.get(new ResourceLocation(currentDye))));
             }
             return true;
         }
@@ -37,7 +37,7 @@ public class ThrusterInteractionHandler {
         if (!thruster.getLevel().isClientSide() && !itemId.equals(currentDye)) {
             if (currentDye != null) {
                 player.getInventory().placeItemBackInInventory(new ItemStack(
-                        BuiltInRegistries.ITEM.get(ResourceLocation.parse(currentDye))));
+                        BuiltInRegistries.ITEM.get(new ResourceLocation(currentDye))));
             }
             thruster.setDyeId(itemId);
             if (!player.isCreative()) held.shrink(1);

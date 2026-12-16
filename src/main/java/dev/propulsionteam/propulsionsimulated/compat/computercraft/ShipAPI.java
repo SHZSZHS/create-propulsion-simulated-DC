@@ -46,7 +46,7 @@ public class ShipAPI implements ILuaAPI {
     }
 
     private Vector3d computerPosition(ShipContext ship) {
-        BlockPos pos = computer.getPosition();
+        BlockPos pos = computerBlockPos();
         return ship.plotToWorld(new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5));
     }
 
@@ -67,10 +67,10 @@ public class ShipAPI implements ILuaAPI {
 
     @Nullable
     private Direction facing() {
-        BlockPos pos = computer.getPosition();
-        long now = computer.getLevel().getGameTime();
+        BlockPos pos = computerBlockPos();
+        long now = computerLevel().getGameTime();
         if (!pos.equals(facingPos) || now - facingTick >= 20) {
-            BlockState state = computer.getLevel().getBlockState(pos);
+            BlockState state = computerLevel().getBlockState(pos);
             facing = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
                 ? state.getValue(BlockStateProperties.HORIZONTAL_FACING) : null;
             facingPos = pos.immutable();
@@ -177,5 +177,20 @@ public class ShipAPI implements ILuaAPI {
         out.put("mass", ship.massOrZero());
         if (ship.mass != null) out.put("inertiaTensor", LuaValues.matrix(ship.mass.getInertiaTensor()));
         return out;
+    }
+
+    private static dan200.computercraft.shared.computer.core.ServerComputer serverComputer(
+            dan200.computercraft.api.lua.IComputerSystem computer) {
+        return computer instanceof dan200.computercraft.shared.computer.core.ServerComputer sc ? sc : null;
+    }
+
+    private BlockPos computerBlockPos() {
+        dan200.computercraft.shared.computer.core.ServerComputer sc = serverComputer(computer);
+        return sc != null ? sc.getPosition() : null;
+    }
+
+    private net.minecraft.server.level.ServerLevel computerLevel() {
+        dan200.computercraft.shared.computer.core.ServerComputer sc = serverComputer(computer);
+        return sc != null ? sc.getLevel() : null;
     }
 }

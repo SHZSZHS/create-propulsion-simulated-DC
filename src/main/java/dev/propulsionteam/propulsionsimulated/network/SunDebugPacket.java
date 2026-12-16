@@ -1,42 +1,51 @@
 package dev.propulsionteam.propulsionsimulated.network;
 
-import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
+import java.util.function.Supplier;
+
 import dev.propulsionteam.propulsionsimulated.client.LidarDebugRenderer;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
 
-public record SunDebugPacket(long holder, float[] starts, float[] ends, byte[] kinds) implements CustomPacketPayload {
-    public static final Type<SunDebugPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "sun_debug"));
-    public static final StreamCodec<FriendlyByteBuf, SunDebugPacket> STREAM_CODEC =
-            StreamCodec.ofMember(SunDebugPacket::write, SunDebugPacket::read);
+/**
+ * 2.1 新增：把激光雷达的逐条射线（起点 + 终点 + 命中类型）发给客户端调试渲染器。
+ *
+ * <p>1.20.1 没有 {@code CustomPacketPayload}/{@code StreamCodec}，这里用 Forge {@code SimpleChannel}
+ * 的静态 encode/decode/handle 三件套。客户端渲染器只能在客户端触碰，因此用
+ * {@link DistExecutor} 把调用包进 dist 判断，服务端加载本类时不会解析到客户端类。</p>
+ */
+public record SunDebugPacket(long holder, float[] starts, float[] ends, byte[] kinds) {
 
-    private static SunDebugPacket read(FriendlyByteBuf buf) {
+    public static void encode(SunDebugPacket packet, FriendlyByteBuf buf) {
+        buf.writeLong(packet.holder);
+        buf.writeByteArray(packet.kinds);
+        for (float f : packet.starts) {
+            buf.writeFloat(f);
+        }
+        for (float f : packet.ends) {
+            buf.writeFloat(f);
+        }
+    }
+
+    public static SunDebugPacket decode(FriendlyByteBuf buf) {
         long holder = buf.readLong();
         byte[] kinds = buf.readByteArray();
         float[] starts = new float[kinds.length * 3];
         float[] ends = new float[kinds.length * 3];
-        for (int i = 0; i < starts.length; i++) starts[i] = buf.readFloat();
-        for (int i = 0; i < ends.length; i++) ends[i] = buf.readFloat();
+        for (int i = 0; i < starts.length; i++) {
+            starts[i] = buf.readFloat();
+        }
+        for (int i = 0; i < ends.length; i++) {
+            ends[i] = buf.readFloat();
+        }
         return new SunDebugPacket(holder, starts, ends, kinds);
     }
 
-    private void write(FriendlyByteBuf buf) {
-        buf.writeLong(holder);
-        buf.writeByteArray(kinds);
-        for (float f : starts) buf.writeFloat(f);
-        for (float f : ends) buf.writeFloat(f);
-    }
-
-    public void handle(IPayloadContext context) {
-        context.enqueueWork(() -> LidarDebugRenderer.showRays(starts, ends, kinds));
-    }
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static void handle(SunDebugPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
+        NetworkEvent.Context context = contextSupplier.get();
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> LidarDebugRenderer.showRays(packet.starts, packet.ends, packet.kinds)));
+        context.setPacketHandled(true);
     }
 }

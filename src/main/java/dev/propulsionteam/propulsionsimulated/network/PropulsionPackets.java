@@ -1,80 +1,85 @@
 package dev.propulsionteam.propulsionsimulated.network;
 
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import java.util.function.Supplier;
+
+import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
+
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
 
+/**
+ * Forge 1.20.1 SimpleChannel replacement for the 1.21 NeoForge payload registrar.
+ */
 public class PropulsionPackets {
-    private static final String NETWORK_PROTOCOL_VERSION = "7";
+    private static final String NETWORK_PROTOCOL_VERSION = "3";
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(NETWORK_PROTOCOL_VERSION);
-        registrar.playToClient(
-            SyncThrusterFuelsPacket.TYPE,
-            SyncThrusterFuelsPacket.STREAM_CODEC,
-            (payload, context) -> payload.handle()
-        );
-        registrar.playToClient(
-            SyncSolidThrusterFuelsPacket.TYPE,
-            SyncSolidThrusterFuelsPacket.STREAM_CODEC,
-            (payload, context) -> payload.handle()
-        );
-        registrar.playToServer(
-            PlumeRenderModePacket.TYPE,
-            PlumeRenderModePacket.STREAM_CODEC,
-            PlumeRenderModePacket::handle
-        );
-        registrar.playToServer(
-            LidarDebugViewPacket.TYPE,
-            LidarDebugViewPacket.STREAM_CODEC,
-            LidarDebugViewPacket::handle
-        );
-        registrar.playToServer(
-            LidarSettingsPacket.TYPE,
-            LidarSettingsPacket.STREAM_CODEC,
-            LidarSettingsPacket::handle
-        );
-        registrar.playToServer(
-            ActivationLinkApplyPacket.TYPE,
-            ActivationLinkApplyPacket.STREAM_CODEC,
-            ActivationLinkApplyPacket::handle
-        );
-        registrar.playToClient(
-            LidarDebugPacket.TYPE,
-            LidarDebugPacket.STREAM_CODEC,
-            LidarDebugPacket::handle
-        );
-        registrar.playToClient(
-            SunDebugPacket.TYPE,
-            SunDebugPacket.STREAM_CODEC,
-            SunDebugPacket::handle
-        );
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+        new ResourceLocation(CreatePropulsion.ID, "main"),
+        () -> NETWORK_PROTOCOL_VERSION,
+        NETWORK_PROTOCOL_VERSION::equals,
+        NETWORK_PROTOCOL_VERSION::equals
+    );
+
+    private static int nextId = 0;
+
+    public static void init() {
+        CHANNEL.registerMessage(nextId++, SyncThrusterFuelsPacket.class,
+            (msg, buf) -> msg.encode(buf), SyncThrusterFuelsPacket::decode,
+            (msg, ctx) -> handle(ctx, msg::handle));
+
+        CHANNEL.registerMessage(nextId++, SyncSolidThrusterFuelsPacket.class,
+            (msg, buf) -> msg.encode(buf), SyncSolidThrusterFuelsPacket::decode,
+            (msg, ctx) -> handle(ctx, msg::handle));
+
+        CHANNEL.registerMessage(nextId++, PlumeRenderModePacket.class,
+            (msg, buf) -> PlumeRenderModePacket.encode(msg, buf), PlumeRenderModePacket::decode,
+            (msg, ctx) -> handle(ctx, () -> PlumeRenderModePacket.handle(msg, ctx)));
+
+        CHANNEL.registerMessage(nextId++, LidarDebugViewPacket.class,
+            (msg, buf) -> LidarDebugViewPacket.encode(msg, buf), LidarDebugViewPacket::decode,
+            (msg, ctx) -> handle(ctx, () -> LidarDebugViewPacket.handle(msg, ctx)));
+
+        CHANNEL.registerMessage(nextId++, LidarSettingsPacket.class,
+            (msg, buf) -> LidarSettingsPacket.encode(msg, buf), LidarSettingsPacket::decode,
+            (msg, ctx) -> handle(ctx, () -> LidarSettingsPacket.handle(msg, ctx)));
+
+        CHANNEL.registerMessage(nextId++, ActivationLinkApplyPacket.class,
+            (msg, buf) -> ActivationLinkApplyPacket.encode(msg, buf), ActivationLinkApplyPacket::decode,
+            (msg, ctx) -> handle(ctx, () -> ActivationLinkApplyPacket.handle(msg, ctx)));
+
+        CHANNEL.registerMessage(nextId++, LidarDebugPacket.class,
+            (msg, buf) -> LidarDebugPacket.encode(msg, buf), LidarDebugPacket::decode,
+            (msg, ctx) -> handle(ctx, () -> LidarDebugPacket.handle(msg, ctx)));
+
+        CHANNEL.registerMessage(nextId++, SunDebugPacket.class,
+            (msg, buf) -> SunDebugPacket.encode(msg, buf), SunDebugPacket::decode,
+            (msg, ctx) -> handle(ctx, () -> SunDebugPacket.handle(msg, ctx)));
+    }
+
+    private static void handle(Supplier<NetworkEvent.Context> ctx, Runnable work) {
+        NetworkEvent.Context context = ctx.get();
+        context.enqueueWork(work);
+        context.setPacketHandled(true);
     }
 
     public static <MSG> void sendToPlayer(MSG message, ServerPlayer player) {
-        if (message instanceof CustomPacketPayload payload) {
-            PacketDistributor.sendToPlayer(player, payload);
-        }
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
     }
 
     public static <MSG> void sendToAll(MSG message) {
-        if (message instanceof CustomPacketPayload payload) {
-            PacketDistributor.sendToAllPlayers(payload);
-        }
+        CHANNEL.send(PacketDistributor.ALL.noArg(), message);
     }
 
     public static <MSG> void sendToTracking(MSG message, LevelChunk chunk) {
-        if (message instanceof CustomPacketPayload payload) {
-            PacketDistributor.sendToPlayersTrackingChunk((net.minecraft.server.level.ServerLevel) chunk.getLevel(), chunk.getPos(), payload);
-        }
+        CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> chunk), message);
     }
 
     public static <MSG> void sendToServer(MSG message) {
-        if (message instanceof CustomPacketPayload payload) {
-            PacketDistributor.sendToServer(payload);
-        }
+        CHANNEL.sendToServer(message);
     }
 }

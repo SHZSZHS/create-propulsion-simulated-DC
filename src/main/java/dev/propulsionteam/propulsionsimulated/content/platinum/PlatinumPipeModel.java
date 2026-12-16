@@ -12,13 +12,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.ChunkRenderTypeSet;
+import net.minecraftforge.client.model.data.ModelData;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.level.block.Block;
 
 public class PlatinumPipeModel extends PipeAttachmentModel {
     private final Map<BakedQuad, BakedQuad> retextured = new IdentityHashMap<>();
@@ -29,7 +30,7 @@ public class PlatinumPipeModel extends PipeAttachmentModel {
 
     private static TextureAtlasSprite sprite(String path) {
         return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-            .apply(ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "block/" + path));
+            .apply(new ResourceLocation(CreatePropulsion.ID, "block/" + path));
     }
 
     @Override

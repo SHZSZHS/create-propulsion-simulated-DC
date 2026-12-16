@@ -1,0 +1,77 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "simulated:gyroscopic_mechanism"
+  },
+  "loops": 3,
+  "results": [
+    {
+      "item": "createpropulsion:vector_core"
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:filling",
+      "ingredients": [
+        {
+          "item": "createpropulsion:unfinished_vector_core"
+        },
+        {
+          "type": "forge:single",
+          "fluid": "aeronautics:levitite_blend",
+          "amount": 500
+        }
+      ],
+      "results": [
+        {
+          "item": "createpropulsion:unfinished_vector_core"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "createpropulsion:unfinished_vector_core"
+        }
+      ],
+      "results": [
+        {
+          "item": "createpropulsion:unfinished_vector_core"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "createpropulsion:unfinished_vector_core"
+        },
+        {
+          "item": "create:precision_mechanism"
+        }
+      ],
+      "results": [
+        {
+          "item": "createpropulsion:unfinished_vector_core"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "createpropulsion:unfinished_vector_core"
+        }
+      ],
+      "results": [
+        {
+          "item": "createpropulsion:unfinished_vector_core"
+        }
+      ]
+    }
+  ],
+  "transitionalItem": {
+    "item": "createpropulsion:unfinished_vector_core"
+  }
+}

@@ -1,30 +1,30 @@
 package dev.propulsionteam.propulsionsimulated.network;
 
-import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
+import java.util.function.Supplier;
+
 import dev.propulsionteam.propulsionsimulated.content.thruster.ActivationLinkMenu;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.network.NetworkEvent;
 
-public record ActivationLinkApplyPacket() implements CustomPacketPayload {
+/** Client to server: the player pressed "apply" in the Activation Link menu. */
+public class ActivationLinkApplyPacket {
+
     public static final ActivationLinkApplyPacket INSTANCE = new ActivationLinkApplyPacket();
-    public static final Type<ActivationLinkApplyPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "activation_link_apply"));
-    public static final StreamCodec<ByteBuf, ActivationLinkApplyPacket> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
-    public void handle(IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof ActivationLinkMenu menu
-                && menu.stillValid(player))
-                menu.apply();
-        });
+    public static void encode(ActivationLinkApplyPacket packet, FriendlyByteBuf buf) {
+        // No payload.
     }
 
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static ActivationLinkApplyPacket decode(FriendlyByteBuf buf) {
+        return INSTANCE;
+    }
+
+    public static void handle(ActivationLinkApplyPacket packet, Supplier<NetworkEvent.Context> ctx) {
+        ServerPlayer player = ctx.get().getSender();
+        if (player != null && player.containerMenu instanceof ActivationLinkMenu menu && menu.stillValid(player)) {
+            menu.apply();
+        }
     }
 }

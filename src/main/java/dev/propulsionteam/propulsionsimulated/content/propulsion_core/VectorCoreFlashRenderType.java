@@ -6,14 +6,14 @@ import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 
 import java.io.IOException;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
 public final class VectorCoreFlashRenderType extends RenderType {
     private static ShaderInstance shader;
 
@@ -43,7 +43,7 @@ public final class VectorCoreFlashRenderType extends RenderType {
         event.registerShader(
                 new ShaderInstance(
                         event.getResourceProvider(),
-                        ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "item_flash"),
+                        new ResourceLocation(CreatePropulsion.ID, "item_flash"),
                         DefaultVertexFormat.NEW_ENTITY),
                 instance -> shader = instance);
     }

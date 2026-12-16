@@ -6,7 +6,6 @@ import dev.propulsionteam.propulsionsimulated.content.heat.burners.AbstractBurne
 import dev.propulsionteam.propulsionsimulated.content.heat.burners.AbstractBurnerBlock;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionBlockEntities;
 import dev.propulsionteam.propulsionsimulated.utility.burners.BurnerFuelBehaviour;
-import com.mojang.serialization.MapCodec;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntityTicker;
 
 import net.minecraft.core.BlockPos;
@@ -15,11 +14,9 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -31,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.item.Item;
 
 public class SolidBurnerBlock extends AbstractBurnerBlock {
     public static final BooleanProperty LIT = BooleanProperty.create("lit");
@@ -68,50 +66,48 @@ public class SolidBurnerBlock extends AbstractBurnerBlock {
         return null;
     }
 
-    private boolean handleUse(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
-        if (player == null) return false;
-        if (player.isSpectator() || player.isShiftKeyDown()) {
-            return false;
-        }
-
-        if (level.isClientSide()) {
-            // Mirror the server-side check read-only so we don't eat block placements
-            ItemStack stack = player.getItemInHand(hand);
-            if (level.getBlockEntity(pos) instanceof SolidBurnerBlockEntity blockEntity) {
-                BurnerFuelBehaviour behaviour = blockEntity.getBehaviour(BurnerFuelBehaviour.TYPE);
-                if (behaviour != null) {
-                    if (stack.isEmpty() && !behaviour.fuelStack.isEmpty()) return true;
-                    if (!stack.isEmpty() && stack.getBurnTime(RecipeType.SMELTING) > 0 && !stack.hasCraftingRemainingItem()) return true;
-                }
-            }
-            return false;
-        }
-
-        if (level.getBlockEntity(pos) instanceof SolidBurnerBlockEntity blockEntity) {
-            BurnerFuelBehaviour behaviour = blockEntity.getBehaviour(BurnerFuelBehaviour.TYPE);
-            if (behaviour == null) return false;
-
-            if (behaviour.handlePlayerInteraction(player, hand)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         return handleUse(state, level, pos, player, hand)
-            ? ItemInteractionResult.SUCCESS
-            : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        return handleUse(state, level, pos, player, InteractionHand.MAIN_HAND)
             ? InteractionResult.SUCCESS
             : InteractionResult.PASS;
     }
+
+    private boolean handleUse(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
+            if (player == null) return false;
+            if (player.isSpectator() || player.isShiftKeyDown()) {
+                return false;
+            }
+    
+            if (level.isClientSide()) {
+                // Mirror the server-side check read-only so we don't eat block placements
+                ItemStack stack = player.getItemInHand(hand);
+                if (level.getBlockEntity(pos) instanceof SolidBurnerBlockEntity blockEntity) {
+                    BurnerFuelBehaviour behaviour = blockEntity.getBehaviour(BurnerFuelBehaviour.TYPE);
+                    if (behaviour != null) {
+                        if (stack.isEmpty() && !behaviour.fuelStack.isEmpty()) return true;
+                        if (!stack.isEmpty() && behaviour.getItemHandler().isItemValid(0, stack)) {
+                            // Simulated insert: matches the server exactly (slot capacity + same-item rule),
+                            // so a full / mismatched slot doesn't predict SUCCESS while the server PASSes.
+                            ItemStack remainder = behaviour.getItemHandler().insertItem(0, stack, true);
+                            if (remainder.getCount() != stack.getCount()) return true;
+                        }
+                    }
+                }
+                return false;
+            }
+    
+            if (level.getBlockEntity(pos) instanceof SolidBurnerBlockEntity blockEntity) {
+                BurnerFuelBehaviour behaviour = blockEntity.getBehaviour(BurnerFuelBehaviour.TYPE);
+                if (behaviour == null) return false;
+    
+                if (behaviour.handlePlayerInteraction(player, hand)) {
+                    return true;
+                }
+            }
+    
+            return false;
+        }
 
     @Override
     public void onPlace(@Nonnull BlockState state, @Nonnull Level level, @Nonnull BlockPos pos, @Nonnull BlockState oldState, boolean isMoving) {
@@ -166,11 +162,6 @@ public class SolidBurnerBlock extends AbstractBurnerBlock {
             double d7 = direction$axis == Direction.Axis.Z ? (double)direction.getStepZ() * 0.52D : d4;
             pLevel.addParticle(ParticleTypes.SMOKE, d0 + d5, d1 + d6, d2 + d7, 0.0D, 0.0D, 0.0D);
         }
-    }
-
-    @Override
-    protected MapCodec<SolidBurnerBlock> codec() {
-        return Block.CODEC.xmap(props -> (SolidBurnerBlock) this, block -> (SolidBurnerBlock) block);
     }
 }
 

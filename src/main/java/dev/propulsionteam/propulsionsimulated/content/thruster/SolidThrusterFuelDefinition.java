@@ -56,14 +56,14 @@ public record SolidThrusterFuelDefinition(
     }
 
     public TagKey<Item> getItemTag() {
-        return TagKey.create(Registries.ITEM, itemTagId.orElse(ResourceLocation.withDefaultNamespace("air")));
+        return TagKey.create(Registries.ITEM, itemTagId.orElse(new ResourceLocation("minecraft", "air")));
     }
 
     public int resolveBurnTicks(ItemStack stack) {
         if (burnTicks.isPresent() && burnTicks.get() > 0) {
             return burnTicks.get();
         }
-        int smelting = stack.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING);
+        int smelting = dev.propulsionteam.propulsionsimulated.utility.FuelBurnTime.of(stack);
         if (smelting <= 0) {
             smelting = 1600;
         }

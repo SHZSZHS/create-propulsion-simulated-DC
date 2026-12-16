@@ -2,9 +2,10 @@ package dev.propulsionteam.propulsionsimulated.utility.burners;
 
 import org.jetbrains.annotations.NotNull;
 
+import dev.propulsionteam.propulsionsimulated.utility.FuelBurnTime;
+
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 public class BurnerFuelItemHandler extends ItemStackHandler {
     private final BurnerFuelBehaviour behaviour;
@@ -39,7 +40,7 @@ public class BurnerFuelItemHandler extends ItemStackHandler {
             }
             return stack.copyWithCount(stack.getCount() - amount);
         } else {
-            if (!ItemStack.isSameItemSameComponents(behaviour.fuelStack, stack)) {
+            if (!ItemStack.isSameItemSameTags(behaviour.fuelStack, stack)) {
                 return stack;
             }
             int space = getSlotLimit(slot) - behaviour.fuelStack.getCount();
@@ -79,6 +80,6 @@ public class BurnerFuelItemHandler extends ItemStackHandler {
 
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return stack.getBurnTime(RecipeType.SMELTING) > 0 && !stack.hasCraftingRemainingItem();
+        return FuelBurnTime.of(stack) > 0 && !stack.hasCraftingRemainingItem();
     }
 }

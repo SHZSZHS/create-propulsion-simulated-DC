@@ -3,12 +3,12 @@ package dev.propulsionteam.propulsionsimulated.content.wing;
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionBlocks;
 import com.simibubi.create.foundation.model.ModelSwapper;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ModelEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.ModelEvent;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class CopycatWingModelSwapper {
     @SubscribeEvent
     public static void onModelBake(ModelEvent.ModifyBakingResult event) {

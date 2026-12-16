@@ -1,5 +1,7 @@
 package dev.propulsionteam.propulsionsimulated.content.thruster;
 
+import net.minecraft.util.Mth;
+
 public final class ThrusterState {
     public static final int FULL_EFFICIENCY_AIR_GAP = 10;
 
@@ -7,11 +9,11 @@ public final class ThrusterState {
     }
 
     public static double throttle(final int redstonePower) {
-        return Math.clamp(redstonePower / 15.0d, 0.0d, 1.0d);
+        return Mth.clamp(redstonePower / 15.0d, 0.0d, 1.0d);
     }
 
     public static double obstructionEfficiency(final int unobstructedBlocks) {
-        final int clamped = Math.clamp(unobstructedBlocks, 0, FULL_EFFICIENCY_AIR_GAP);
+        final int clamped = Mth.clamp(unobstructedBlocks, 0, FULL_EFFICIENCY_AIR_GAP);
         return clamped / (double) FULL_EFFICIENCY_AIR_GAP;
     }
 

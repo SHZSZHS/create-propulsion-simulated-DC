@@ -1,8 +1,8 @@
 package dev.propulsionteam.propulsionsimulated.content.super_bucket;
 
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidType;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 final class SuperBucketFluidHandling {
     private SuperBucketFluidHandling() {
@@ -13,7 +13,9 @@ final class SuperBucketFluidHandling {
             FluidStack fluid = handler.getFluidInTank(tank);
             if (!fluid.isEmpty()) {
                 // Inspect rather than drain: even output-locked containers can be sampled.
-                return fluid.copyWithAmount(FluidType.BUCKET_VOLUME);
+                FluidStack bucket = fluid.copy();
+                bucket.setAmount(FluidType.BUCKET_VOLUME);
+                return bucket;
             }
         }
         return FluidStack.EMPTY;
@@ -26,15 +28,21 @@ final class SuperBucketFluidHandling {
         long filled = 0;
         for (int tank = 0; tank < handler.getTanks(); tank++) {
             FluidStack stored = handler.getFluidInTank(tank);
-            if (!stored.isEmpty() && !FluidStack.isSameFluidSameComponents(stored, selected)) {
+            if (!stored.isEmpty() && !(stored.isFluidEqual(selected) && java.util.Objects.equals(stored.getTag(), selected.getTag()))) {
                 continue;
             }
             int missing = handler.getTankCapacity(tank) - stored.getAmount();
             if (missing > 0 && handler.isFluidValid(tank, selected)) {
-                filled += handler.fill(selected.copyWithAmount(missing), IFluidHandler.FluidAction.EXECUTE);
+                filled += handler.fill(copyWithAmount(selected, missing), IFluidHandler.FluidAction.EXECUTE);
             }
         }
         return filled;
+    }
+
+    private static FluidStack copyWithAmount(FluidStack stack, int amount) {
+        FluidStack copy = stack.copy();
+        copy.setAmount(amount);
+        return copy;
     }
 
     static long clearContainer(IFluidHandler handler) {

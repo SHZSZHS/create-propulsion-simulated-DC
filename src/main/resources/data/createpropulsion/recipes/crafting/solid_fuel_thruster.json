@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CIC",
+    "ABA",
+    "IPI"
+  ],
+  "key": {
+    "C": { "tag": "forge:plates/copper" },
+    "I": { "tag": "forge:plates/iron" },
+    "A": { "item": "create:andesite_alloy" },
+    "B": { "item": "create:chute" },
+    "P": { "item": "create:fluid_pipe" }
+  },
+  "result": {
+    "item": "createpropulsion:solid_fuel_thruster"
+  }
+}

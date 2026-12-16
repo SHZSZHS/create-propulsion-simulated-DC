@@ -4,6 +4,7 @@ import com.simibubi.create.foundation.gui.widget.SelectionScrollInput;
 import com.simibubi.create.foundation.gui.menu.AbstractSimiContainerScreen;
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import dev.propulsionteam.propulsionsimulated.network.LidarSettingsPacket;
+import dev.propulsionteam.propulsionsimulated.network.PropulsionPackets;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionBlocks;
 import net.createmod.catnip.gui.widget.AbstractSimiWidget;
 import net.minecraft.ChatFormatting;
@@ -21,15 +22,16 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
+import net.minecraft.world.item.Item;
 
 public class LidarScreen extends AbstractSimiContainerScreen<LidarMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "textures/gui/lidar.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(CreatePropulsion.ID, "textures/gui/lidar.png");
     private static final String KEY = "gui." + CreatePropulsion.ID + ".lidar.";
     private static final int WIDTH = 227, HEIGHT = 157;
     private static final int TITLE_Y = 6;
@@ -100,7 +102,7 @@ public class LidarScreen extends AbstractSimiContainerScreen<LidarMenu> {
     }
 
     private void sendSettings() {
-        PacketDistributor.sendToServer(new LidarSettingsPacket(detection, exclude, binary, inverted, range));
+        PropulsionPackets.sendToServer(new LidarSettingsPacket(detection, exclude, binary, inverted, range));
     }
 
     @Override
@@ -159,7 +161,7 @@ public class LidarScreen extends AbstractSimiContainerScreen<LidarMenu> {
         ItemLike item = switch (detection) {
             case BLOCKS -> Items.GRASS_BLOCK;
             case FLUIDS -> Items.WATER_BUCKET;
-            case NON_SOLID -> Items.SHORT_GRASS;
+            case NON_SOLID -> Items.GRASS;
             case SEE_THROUGH -> Items.GLASS;
             case ENTITIES -> Items.ZOMBIE_HEAD;
             case PLAYERS -> Items.PLAYER_HEAD;
@@ -306,10 +308,10 @@ public class LidarScreen extends AbstractSimiContainerScreen<LidarMenu> {
         }
 
         @Override
-        public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-            if (scrollY == 0) return false;
+        public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
+            if (scrollDelta == 0) return false;
             int before = range;
-            setRange(range + (int) Math.signum(scrollY) * (hasShiftDown() ? 8 : 1));
+            setRange(range + (int) Math.signum(scrollDelta) * (hasShiftDown() ? 8 : 1));
             if (range != before) sendSettings();
             return true;
         }

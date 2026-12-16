@@ -19,7 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -35,6 +35,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
+import net.minecraft.world.item.Item;
 
 public class SymWingBlock extends RotatedPillarBlock implements BlockSubLevelLiftProvider, BlockSubLevelCustomCenterOfMass {
     private static final Vector3dc CENTER_OF_MASS = new Vector3d(0.5, 0.5, 0.5);
@@ -53,33 +54,30 @@ public class SymWingBlock extends RotatedPillarBlock implements BlockSubLevelLif
         return this.defaultBlockState().setValue(AXIS, context.getNearestLookingDirection().getAxis());
     }
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult ray) {
+public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult ray) {
+        ItemStack stack = player.getItemInHand(hand);
         if (player == null || player.isShiftKeyDown() || !player.mayBuild()) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
 
         IPlacementHelper placementHelper = PlacementHelpers.get(placementHelperId);
         if (!placementHelper.matchesItem(stack) || !(stack.getItem() instanceof BlockItem blockItem)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
 
         var offset = placementHelper.getOffset(player, world, state, pos, ray);
         if (!offset.isSuccessful()) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
 
         if (world.isClientSide) {
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
         return offset.placeInWorld(world, blockItem, player, hand, ray);
     }
 
-	public InteractionResult use(@Nonnull BlockState state, @Nonnull Level world, @Nonnull BlockPos pos, @Nonnull Player player, @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
-        // Placement with an item is handled in useItemOn() to support Create's helper arrows.
-        return InteractionResult.PASS;
-    }
+
 
     @Override
     protected void createBlockStateDefinition(@Nonnull StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {

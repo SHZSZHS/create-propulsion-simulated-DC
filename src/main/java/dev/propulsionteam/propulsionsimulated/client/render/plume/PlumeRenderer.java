@@ -12,10 +12,10 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.lwjgl.opengl.GL11;
@@ -24,7 +24,7 @@ import org.lwjgl.opengl.GL30;
 import java.util.ArrayList;
 import java.util.List;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
 public final class PlumeRenderer {
     private static final List<PendingPlume> PENDING = new ArrayList<>();
 
@@ -76,11 +76,11 @@ public final class PlumeRenderer {
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         var sorting = RenderSystem.getVertexSorting();
         var modelView = RenderSystem.getModelViewStack();
-        modelView.pushMatrix();
+        modelView.pushPose();
         try {
             Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
             for (PendingPlume plume : PENDING) {
-                modelView.set(plume.modelView());
+                modelView.mulPoseMatrix(plume.modelView());
                 RenderSystem.applyModelViewMatrix();
                 RenderSystem.setProjectionMatrix(plume.projection(), sorting);
                 ms.last().pose().set(plume.pose());
@@ -88,7 +88,7 @@ public final class PlumeRenderer {
                 buffer.endBatch(PlumeRenderType.plume());
             }
         } finally {
-            modelView.popMatrix();
+            modelView.popPose();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(projection, sorting);
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);
@@ -264,9 +264,9 @@ public final class PlumeRenderer {
     }
 
     private static void v(VertexConsumer vc, Matrix4f matrix, float x, float y, float z, float u, float v, int alpha, PlumeRenderParams params) {
-        vc.addVertex(matrix, x, y, z)
-                .setUv(u, v)
-                .setColor(
+        vc.vertex(matrix, x, y, z)
+                .uv(u, v)
+                .color(
                         Mth.clamp((int) (params.red() * 255.0f), 0, 255),
                         Mth.clamp((int) (params.green() * 255.0f), 0, 255),
                         Mth.clamp((int) (params.blue() * 255.0f), 0, 255),

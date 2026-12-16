@@ -22,12 +22,12 @@ import dev.engine_room.flywheel.lib.material.Materials;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
 public final class FlywheelProgramPrewarm {
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -40,7 +40,7 @@ public final class FlywheelProgramPrewarm {
     private FlywheelProgramPrewarm() {}
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (failed || Minecraft.getInstance().level == null) return;
 
         try {

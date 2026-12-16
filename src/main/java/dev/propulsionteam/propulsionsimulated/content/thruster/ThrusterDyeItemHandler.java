@@ -4,7 +4,7 @@ import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 public class ThrusterDyeItemHandler extends ItemStackHandler {
     private final AbstractThrusterBlockEntity thruster;
@@ -19,7 +19,7 @@ public class ThrusterDyeItemHandler extends ItemStackHandler {
         validateSlotIndex(slot);
         String dyeId = thruster.getDyeId();
         return dyeId == null ? ItemStack.EMPTY
-                : new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(dyeId)));
+                : new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(dyeId)));
     }
 
     @Override

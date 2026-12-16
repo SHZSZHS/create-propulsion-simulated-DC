@@ -1,7 +1,9 @@
 package dev.propulsionteam.propulsionsimulated.content.super_bucket;
 
+import net.minecraft.nbt.CompoundTag;
+
 import dev.propulsionteam.propulsionsimulated.assemblerstick.item.CreateStyleTooltipItem;
-import dev.propulsionteam.propulsionsimulated.registries.PropulsionDataComponents;
+import dev.propulsionteam.propulsionsimulated.utility.CapabilityUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -26,22 +28,41 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidType;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
 
 import java.util.List;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.Item;
 
 public class SuperBucketItem extends CreateStyleTooltipItem {
     public SuperBucketItem(Properties properties) {
         super(properties);
     }
 
+    private static final String FLUID_TAG = "Fluid";
+
     private static FluidStack getSelectedFluid(ItemStack stack) {
-        return stack.getOrDefault(PropulsionDataComponents.SUPER_BUCKET_FLUID.get(), FluidStack.EMPTY);
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(FLUID_TAG)) {
+            return FluidStack.EMPTY;
+        }
+        return FluidStack.loadFluidStackFromNBT(tag.getCompound(FLUID_TAG));
+    }
+
+    private static void setSelectedFluid(ItemStack stack, FluidStack fluid) {
+        if (fluid.isEmpty()) {
+            CompoundTag tag = stack.getTag();
+            if (tag != null) {
+                tag.remove(FLUID_TAG);
+            }
+        } else {
+            stack.getOrCreateTag().put(FLUID_TAG, fluid.writeToNBT(new CompoundTag()));
+        }
     }
 
     @Override
@@ -50,11 +71,11 @@ public class SuperBucketItem extends CreateStyleTooltipItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         FluidStack selected = getSelectedFluid(stack);
         if (!selected.isEmpty()) {
-            tooltip.add(Component.translatable("item.createpropulsion.super_bucket.selected_fluid", selected.getHoverName())
+            tooltip.add(Component.translatable("item.createpropulsion.super_bucket.selected_fluid", selected.getDisplayName())
                     .withStyle(ChatFormatting.AQUA));
         }
     }
@@ -87,7 +108,7 @@ public class SuperBucketItem extends CreateStyleTooltipItem {
 
     private static InteractionResult clear(Level level, ItemStack stack) {
         if (!level.isClientSide) {
-            stack.remove(PropulsionDataComponents.SUPER_BUCKET_FLUID.get());
+            setSelectedFluid(stack, FluidStack.EMPTY);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -108,9 +129,9 @@ public class SuperBucketItem extends CreateStyleTooltipItem {
         }
 
         BlockState state = level.getBlockState(clicked);
-        IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, clicked, hit.getDirection());
+        IFluidHandler handler = CapabilityUtil.get(level, clicked, ForgeCapabilities.FLUID_HANDLER, hit.getDirection());
         if (handler == null) {
-            handler = level.getCapability(Capabilities.FluidHandler.BLOCK, clicked, null);
+            handler = CapabilityUtil.get(level, clicked, ForgeCapabilities.FLUID_HANDLER, null);
         }
         if (player.isShiftKeyDown()) {
             if (hit.getType() == HitResult.Type.BLOCK) {
@@ -140,7 +161,7 @@ public class SuperBucketItem extends CreateStyleTooltipItem {
                 }
             }
             if (!copied.isEmpty()) {
-                stack.set(PropulsionDataComponents.SUPER_BUCKET_FLUID.get(), copied);
+                setSelectedFluid(stack, copied);
             }
             return InteractionResult.CONSUME;
         }
@@ -153,9 +174,9 @@ public class SuperBucketItem extends CreateStyleTooltipItem {
 
         if (state.getBlock() instanceof AbstractCauldronBlock) {
             BlockState filled = null;
-            if (selected.is(Fluids.WATER) && (state.is(Blocks.CAULDRON) || state.is(Blocks.WATER_CAULDRON))) {
+            if (selected.getFluid().isSame(Fluids.WATER) && (state.is(Blocks.CAULDRON) || state.is(Blocks.WATER_CAULDRON))) {
                 filled = Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3);
-            } else if (selected.is(Fluids.LAVA) && (state.is(Blocks.CAULDRON) || state.is(Blocks.LAVA_CAULDRON))) {
+            } else if (selected.getFluid().isSame(Fluids.LAVA) && (state.is(Blocks.CAULDRON) || state.is(Blocks.LAVA_CAULDRON))) {
                 filled = Blocks.LAVA_CAULDRON.defaultBlockState();
             }
             if (filled != null && !filled.equals(state)) {
@@ -166,13 +187,14 @@ public class SuperBucketItem extends CreateStyleTooltipItem {
         }
 
         boolean canContain = state.getBlock() instanceof LiquidBlockContainer container
-                && container.canPlaceLiquid(player, level, clicked, state, selected.getFluid());
+                && container.canPlaceLiquid(level, clicked, state, selected.getFluid());
         BlockPos target = hit.getType() == HitResult.Type.MISS || canContain || state.canBeReplaced(selected.getFluid())
                 ? clicked : clicked.relative(hit.getDirection());
         if (!level.mayInteract(player, target) || !player.mayUseItemAt(target, hit.getDirection(), stack)) {
             return InteractionResult.FAIL;
         }
-        FluidStack placed = selected.copyWithAmount(FluidType.BUCKET_VOLUME);
+        FluidStack placed = selected.copy();
+        placed.setAmount(FluidType.BUCKET_VOLUME);
         FluidTank source = new FluidTank(FluidType.BUCKET_VOLUME);
         source.setFluid(placed);
         FluidUtil.tryPlaceFluid(player, level, hand, target, source, placed);

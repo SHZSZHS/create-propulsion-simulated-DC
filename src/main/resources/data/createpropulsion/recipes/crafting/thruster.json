@@ -1,0 +1,28 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "PFP",
+        "ITI",
+        "ICI"
+    ],
+    "key": {
+        "I": {
+            "tag": "forge:plates/iron"
+        },
+        "F": {
+            "item": "create:portable_fluid_interface"
+        },
+        "P": {
+            "tag": "forge:plates/copper"
+        },
+        "T": {
+            "item": "create:fluid_tank"
+        },
+        "C": {
+            "item": "create:chute"
+        }
+    },
+    "result": {
+        "item": "createpropulsion:thruster"
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "item": "create:scorchia"
+    }
+  ],
+  "processing_time": 250,
+  "results": [
+    {
+      "chance": 0.15,
+      "item": "createpropulsion:crushed_raw_platinum"
+    },
+    {
+      "chance": 0.2,
+      "item": "createpropulsion:platinum_nugget"
+    }
+  ]
+}

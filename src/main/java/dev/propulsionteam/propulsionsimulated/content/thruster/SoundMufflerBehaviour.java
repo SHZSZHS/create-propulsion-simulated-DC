@@ -12,10 +12,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemStackHandler;
 
 import java.util.function.Function;
+import net.minecraft.world.item.Item;
 
 public class SoundMufflerBehaviour extends BlockEntityBehaviour {
     public static final BehaviourType<SoundMufflerBehaviour> TYPE = new BehaviourType<>();
@@ -107,14 +108,14 @@ public class SoundMufflerBehaviour extends BlockEntityBehaviour {
     }
 
     @Override
-    public void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        tag.put("SoundMuffler", inventory.serializeNBT(registries));
+    public void write(CompoundTag tag, boolean clientPacket) {
+        tag.put("SoundMuffler", inventory.serializeNBT());
     }
 
     @Override
-    public void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+    public void read(CompoundTag tag, boolean clientPacket) {
         if (tag.contains("SoundMuffler")) {
-            inventory.deserializeNBT(registries, tag.getCompound("SoundMuffler"));
+            inventory.deserializeNBT(tag.getCompound("SoundMuffler"));
         } else {
             inventory.setStackInSlot(0, ItemStack.EMPTY);
         }

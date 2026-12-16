@@ -11,6 +11,7 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.Block;
 
 // Original single-block creative thruster value box behavior.
 public class CreativeThrusterValueBox extends ValueBoxTransform.Sided {

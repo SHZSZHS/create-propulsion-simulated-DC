@@ -11,8 +11,8 @@ import dev.propulsionteam.propulsionsimulated.registries.PropulsionFluids;
 import com.simibubi.create.content.fluids.pump.PumpBlock;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionBlocks;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import dev.simulated_team.simulated.ponder.SmoothMovementUtils;
 import dev.simulated_team.simulated.ponder.instructions.CustomAnimateWorldSectionInstruction;
 import dev.propulsionteam.propulsionsimulated.ponder.instructions.FollowTextInstruction;
@@ -29,6 +29,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
 
 public final class RcsThrusterScenes {
     private RcsThrusterScenes() {
@@ -48,7 +49,7 @@ public final class RcsThrusterScenes {
         Selection ship = util.select().position(2, 2, 2).add(util.select().position(2, 3, 2));
         Selection thruster = util.select().position(thrusterPos);
 
-        scene.world().setBlock(leverPos, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "analog_lever")).defaultBlockState()
+        scene.world().setBlock(leverPos, BuiltInRegistries.BLOCK.get(new ResourceLocation("create", "analog_lever")).defaultBlockState()
             .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR)
             .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH), false);
         setPower(scene, thruster, 0f);
@@ -124,7 +125,7 @@ public final class RcsThrusterScenes {
         Selection thruster = util.select().position(thrusterPos);
         double thrust = PropulsionConfig.SINGLE_RCS_THRUST.get();
 
-        scene.world().setBlock(leverPos, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "analog_lever")).defaultBlockState()
+        scene.world().setBlock(leverPos, BuiltInRegistries.BLOCK.get(new ResourceLocation("create", "analog_lever")).defaultBlockState()
             .setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR)
             .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH), false);
         setPower(scene, thruster, 0f);
@@ -230,7 +231,7 @@ public final class RcsThrusterScenes {
         Selection pump = util.select().position(pumpPos);
         scene.world().modifyBlockEntity(tankPos, FluidTankBlockEntity.class, be -> be.getTankInventory()
             .fill(new FluidStack(PropulsionFluids.HYDRAZINE.get(), 4000), FluidAction.EXECUTE));
-        scene.world().setBlock(pumpPos, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "mechanical_pump")).defaultBlockState()
+        scene.world().setBlock(pumpPos, BuiltInRegistries.BLOCK.get(new ResourceLocation("create", "mechanical_pump")).defaultBlockState()
             .setValue(PumpBlock.FACING, Direction.DOWN), true);
         scene.idle(5);
         scene.world().showSection(supply, Direction.DOWN);
@@ -273,7 +274,7 @@ public final class RcsThrusterScenes {
 
     private static void signalOn(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos leverPos, BlockPos linkPos,
         BlockPos thrusterPos, Selection thruster, float power) {
-        int signal = Math.round(Math.clamp(power, 0f, 1f) * 15f);
+        int signal = Math.round(Mth.clamp(power, 0f, 1f) * 15f);
         setControlsSignal(scene, util, leverPos, linkPos, signal);
         scene.effects().indicateRedstone(leverPos);
         scene.idle(5);

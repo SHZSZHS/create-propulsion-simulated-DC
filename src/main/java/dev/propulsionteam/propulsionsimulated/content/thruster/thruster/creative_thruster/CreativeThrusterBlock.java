@@ -42,7 +42,6 @@ public class CreativeThrusterBlock extends AbstractThrusterBlock implements IWre
     public BlockEntityType<? extends AbstractThrusterBlockEntity> getBlockEntityType() {
         return PropulsionBlockEntities.CREATIVE_THRUSTER_BLOCK_ENTITY.get();
     }
-    public static final MapCodec<CreativeThrusterBlock> CODEC = simpleCodec(CreativeThrusterBlock::new);
     public static final DirectionProperty PLACEMENT_FACING = DirectionProperty.create("placement_facing", Direction.values());
 
     public CreativeThrusterBlock(Properties properties) {
@@ -52,10 +51,6 @@ public class CreativeThrusterBlock extends AbstractThrusterBlock implements IWre
                 .setValue(ThrusterBlock.MULTIBLOCK, false));
     }
 
-    @Override
-    protected MapCodec<? extends DirectionalBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(@Nonnull StateDefinition.Builder<Block, BlockState> builder) {

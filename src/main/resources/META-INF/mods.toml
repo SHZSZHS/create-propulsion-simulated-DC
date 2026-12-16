@@ -1,0 +1,131 @@
+modLoader = "javafml"
+loaderVersion = "${forge_loader_version_range}"
+license = "MIT License"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "Create Propulsion: Simulated"
+displayURL = "https://www.curseforge.com/minecraft/mc-mods/create-propulsion-simulated"
+logoFile = "icon.png"
+authors = "Sergey Feduk, Tronco_78, Bunting_chj, SSnowly, KyivSec"
+description = '''A mod that adds propulsion and fuel systems to Create with Sable-focused moving structure support.'''
+
+[[dependencies.createpropulsion]]
+    modId = "forge"
+    mandatory = true
+    versionRange = "${forge_loader_version_range}"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "minecraft"
+    mandatory = true
+    versionRange = "${minecraft_version_range}"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "create"
+    mandatory = true
+    versionRange = "[6.0.6,)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "sable"
+    mandatory = true
+    versionRange = "${sable_mod_version_range}"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "simulated"
+    mandatory = true
+    versionRange = "[0.0.1,)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "aeronautics"
+    mandatory = true
+    versionRange = "[0.0.1,)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "createdieselgenerators"
+    mandatory = false
+    versionRange = "[1.2,)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "createbigcannons"
+    mandatory = false
+    versionRange = "*"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "tfmg"
+    mandatory = false
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "immersiveengineering"
+    mandatory = false
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "mekanism"
+    mandatory = false
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "mekanismgenerators"
+    mandatory = false
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "northstar"
+    mandatory = false
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "stellaris"
+    mandatory = false
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "computercraft"
+    mandatory = false
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "jei"
+    mandatory = false
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.createpropulsion]]
+    modId = "rocketnautics"
+    mandatory = false
+    versionRange = "*"
+    ordering = "AFTER"
+    side = "BOTH"

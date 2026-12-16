@@ -9,17 +9,19 @@ import dev.propulsionteam.propulsionsimulated.debug.routes.MainDebugRoute;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
 public final class LidarDebugRenderer {
     private static final int LIFETIME_TICKS = 4;
     private static final float MARKER = 0.15f;
@@ -30,23 +32,11 @@ public final class LidarDebugRenderer {
         {1.0f, 0.9f, 0.2f},
     };
     private static final Map<Long, Scan> SCANS = new ConcurrentHashMap<>();
+    // 2.1: per-ray segments live for a few ticks so relays can show the full cast, not just hits.
     private static final int RAY_LIFETIME_TICKS = 24;
-    private static final java.util.Queue<Rays> RAYS = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private static final Queue<Rays> RAYS = new ConcurrentLinkedQueue<>();
 
     private LidarDebugRenderer() {}
-
-    private static final class Rays {
-        final float[] starts;
-        final float[] ends;
-        final byte[] kinds;
-        int ticks = RAY_LIFETIME_TICKS;
-
-        Rays(float[] starts, float[] ends, byte[] kinds) {
-            this.starts = starts;
-            this.ends = ends;
-            this.kinds = kinds;
-        }
-    }
 
     private static final class Scan {
         final Vec3 origin;
@@ -61,6 +51,19 @@ public final class LidarDebugRenderer {
         }
     }
 
+    private static final class Rays {
+        final float[] starts;
+        final float[] ends;
+        final byte[] kinds;
+        int ticks = RAY_LIFETIME_TICKS;
+
+        Rays(float[] starts, float[] ends, byte[] kinds) {
+            this.starts = starts;
+            this.ends = ends;
+            this.kinds = kinds;
+        }
+    }
+
     public static void show(long lidar, Vec3 origin, float[] ends, byte[] kinds) {
         if (PropulsionDebug.isDebug(MainDebugRoute.LIDAR)) SCANS.put(lidar, new Scan(origin, ends, kinds));
     }
@@ -70,7 +73,8 @@ public final class LidarDebugRenderer {
     }
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         if ((SCANS.isEmpty() && RAYS.isEmpty()) || Minecraft.getInstance().isPaused()) return;
         SCANS.values().removeIf(scan -> --scan.ticks <= 0);
         RAYS.removeIf(rays -> --rays.ticks <= 0);
@@ -123,7 +127,9 @@ public final class LidarDebugRenderer {
 
     private static void line(VertexConsumer lines, Matrix4f matrix, float x1, float y1, float z1,
                              float x2, float y2, float z2, float[] c) {
-        lines.addVertex(matrix, x1, y1, z1).setColor(c[0], c[1], c[2], 1.0f);
-        lines.addVertex(matrix, x2, y2, z2).setColor(c[0], c[1], c[2], 1.0f);
+        org.joml.Vector4f a = new org.joml.Vector4f(x1, y1, z1, 1.0f).mul(matrix);
+        org.joml.Vector4f b = new org.joml.Vector4f(x2, y2, z2, 1.0f).mul(matrix);
+        lines.vertex(a.x, a.y, a.z).color(c[0], c[1], c[2], 1.0f).endVertex();
+        lines.vertex(b.x, b.y, b.z).color(c[0], c[1], c[2], 1.0f).endVertex();
     }
 }

@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
+import net.minecraft.util.Mth;
 
 public final class VectorThrusterPhysics {
     private static final double PIVOT_RIGHT_OFFSET = -1.0d / 16.0d;
@@ -26,7 +27,7 @@ public final class VectorThrusterPhysics {
                 .fma(PIVOT_FORWARD_OFFSET, forward);
         Vector3d exhaust = new Vector3d(thrustDirection).negate().normalize();
         double yaw = Math.atan2(exhaust.dot(right), -exhaust.dot(forward));
-        double pitch = -Math.asin(Math.clamp(exhaust.dot(up), -1.0d, 1.0d));
+        double pitch = -Math.asin(Mth.clamp(exhaust.dot(up), -1.0d, 1.0d));
         return new Vector3d(center).fma(-NOZZLE_OFFSET, forward).sub(pivot)
                 .rotateAxis(pitch, right.x, right.y, right.z)
                 .rotateAxis(yaw, up.x, up.y, up.z)

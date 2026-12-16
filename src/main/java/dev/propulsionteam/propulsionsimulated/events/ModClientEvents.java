@@ -11,8 +11,10 @@ import dev.propulsionteam.propulsionsimulated.registries.PropulsionItems;
 import dev.createpropulsionsimulated.client.sound.ThrusterLoopSoundController;
 import dev.createpropulsionsimulated.client.sound.RcsThrusterSoundController;
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
+import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.content.heat.burners.liquid.LiquidBurnerRenderer;
 import dev.propulsionteam.propulsionsimulated.content.platinum.PlatinumFluidTankModel;
+import dev.propulsionteam.propulsionsimulated.content.platinum.PlatinumPipeModel;
 import dev.propulsionteam.propulsionsimulated.content.platinum.PlatinumFluidVesselModel;
 import dev.propulsionteam.propulsionsimulated.content.platinum.PlatinumFluidVesselRenderer;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionBlocks;
@@ -31,8 +33,6 @@ import dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.l
 import dev.propulsionteam.propulsionsimulated.content.thruster.thruster.ThrusterRenderer;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionFluids;
 import com.simibubi.create.content.fluids.tank.FluidTankRenderer;
-import com.simibubi.create.content.fluids.pipes.TransparentStraightPipeRenderer;
-import dev.propulsionteam.propulsionsimulated.content.platinum.PlatinumPipeModel;
 
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
@@ -43,28 +43,23 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.ModLoadingContext;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.createmod.catnip.config.ui.BaseConfigScreen;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import dev.propulsionteam.propulsionsimulated.content.lidar.LidarScreen;
-import dev.propulsionteam.propulsionsimulated.content.thruster.ActivationLinkScreen;
-import dev.propulsionteam.propulsionsimulated.registries.PropulsionMenuTypes;
-import net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
-import dev.propulsionteam.propulsionsimulated.content.thruster.solid_fuel_thruster.SolidFuelThrusterRenderer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.sound.SoundEngineLoadEvent;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+import net.minecraftforge.fluids.FluidStack;
+import dev.propulsionteam.propulsionsimulated.content.thruster.solid_fuel_thruster.SolidFuelThrusterRenderer;
+import net.minecraft.world.level.block.Block;
+
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ModClientEvents {
 
     @SubscribeEvent
@@ -79,117 +74,40 @@ public class ModClientEvents {
     }
 
     @SubscribeEvent
-    public static void registerMenuScreens(RegisterMenuScreensEvent event) {
-        event.register(PropulsionMenuTypes.LIDAR.get(), LidarScreen::new);
-        event.register(PropulsionMenuTypes.ACTIVATION_LINK.get(), ActivationLinkScreen::new);
-    }
-
-    @SubscribeEvent
-    public static void registerGuiOverlays(RegisterGuiLayersEvent event) {
+    public static void registerGuiOverlays(RegisterGuiOverlaysEvent event) {
         // Removed assembly gauge overlay.
     }
 
+    /**
+     * Client config reloads arrive on the MOD event bus (Forge 1.20.1), while
+     * {@link dev.propulsionteam.propulsionsimulated.client.PlumeRenderModeSync} lives on the game bus.
+     */
     @SubscribeEvent
-    public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        event.registerItem(SimpleCustomRenderer.create(PropulsionItems.VECTOR_CORE.get(), new PropulsionCoreRenderer()),
-            PropulsionItems.VECTOR_CORE.get());
-        event.registerFluidType(new IClientFluidTypeExtensions() {
-            @Override
-            public ResourceLocation getStillTexture() {
-                return ResourceLocation.parse("minecraft:block/water_still");
-            }
-
-            @Override
-            public ResourceLocation getFlowingTexture() {
-                return ResourceLocation.parse("minecraft:block/water_flow");
-            }
-
-            @Override
-            public int getTintColor() {
-                return 0xFFD69E49;
-            }
-
-            @Override
-            public int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-                return 0xFFD69E49;
-            }
-
-            @Override
-            public int getTintColor(FluidStack stack) {
-                return 0xFFD69E49;
-            }
-        }, PropulsionFluids.TURPENTINE_TYPE);
-
-        event.registerFluidType(new IClientFluidTypeExtensions() {
-            @Override
-            public ResourceLocation getStillTexture() {
-                return ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "block/coral_still");
-            }
-
-            @Override
-            public ResourceLocation getFlowingTexture() {
-                return ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "block/coral_flow");
-            }
-
-            @Override
-            public int getTintColor() {
-                return 0xFFFFFFFF;
-            }
-
-            @Override
-            public int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-                return 0xFFFFFFFF;
-            }
-
-            @Override
-            public int getTintColor(FluidStack stack) {
-                return 0xFFFFFFFF;
-            }
-        }, PropulsionFluids.CORAL_TYPE);
-
-        event.registerFluidType(new IClientFluidTypeExtensions() {
-            @Override
-            public ResourceLocation getStillTexture() {
-                return ResourceLocation.parse("minecraft:block/water_still");
-            }
-
-            @Override
-            public ResourceLocation getFlowingTexture() {
-                return ResourceLocation.parse("minecraft:block/water_flow");
-            }
-
-            @Override
-            public int getTintColor() {
-                return 0xFF88CCFF;
-            }
-
-            @Override
-            public int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-                return 0xFF88CCFF;
-            }
-
-            @Override
-            public int getTintColor(FluidStack stack) {
-                return 0xFF88CCFF;
-            }
-        }, PropulsionFluids.OXIDIZER_TYPE);
-        event.registerFluidType(new IClientFluidTypeExtensions() {
-            @Override
-            public ResourceLocation getStillTexture() {
-                return ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "fluid/hydrazine_still");
-            }
-
-            @Override
-            public ResourceLocation getFlowingTexture() {
-                return ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "fluid/hydrazine_flow");
-            }
-        }, PropulsionFluids.HYDRAZINE_TYPE);
+    public static void onClientConfigReload(ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() == PropulsionConfig.CLIENT_SPEC) {
+            net.minecraft.client.Minecraft.getInstance()
+                .execute(dev.propulsionteam.propulsionsimulated.client.PlumeRenderModeSync::send);
+        }
     }
 
     @SubscribeEvent
     public static void clientInit(final FMLClientSetupEvent event) {
-        ModLoadingContext.get().registerExtensionPoint(IConfigScreenFactory.class,
-                () -> (container, parent) -> new BaseConfigScreen(parent, CreatePropulsion.ID));
+        // 铂管道必须换掉 Create 的默认管道贴图（create:block/pipes_connected 是占位精灵），
+        // 否则铂管道会渲染成铜色细管。
+        //
+        // 注意这里必须走 Create 自己的 CustomBlockModels 注册表，而不是在
+        // ModelEvent.ModifyBakingResult 里直接 ModelSwapper.swapModels(...)：
+        // 1.20.1 的 Flywheel 在烘焙后会继续遍历模型表做实例化，直接塞进去的
+        // PipeAttachmentModel 包装会让它整条管线失败（表现为所有 Flywheel 渲染的
+        // 方块/物品动态部分全部不可见）。Create 自己（AllBlocks 里的
+        // PipeAttachmentModel::withAO）就是通过 CustomBlockModels 注册的。
+        CreateClient.MODEL_SWAPPER.getCustomBlockModels()
+                .register(new ResourceLocation(CreatePropulsion.ID, "platinum_pipe"),
+                        PlatinumPipeModel::new);
+        CreateClient.MODEL_SWAPPER.getCustomBlockModels()
+                .register(new ResourceLocation(CreatePropulsion.ID, "glass_platinum_pipe"),
+                        PlatinumPipeModel::new);
+
         event.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(PropulsionFluids.TURPENTINE.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(PropulsionFluids.FLOWING_TURPENTINE.get(), RenderType.translucent());
@@ -227,8 +145,6 @@ public class ModClientEvents {
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(PropulsionBlockEntities.GLASS_PLATINUM_PIPE_BLOCK_ENTITY.get(),
-            TransparentStraightPipeRenderer::new);
         event.registerBlockEntityRenderer(PropulsionBlockEntities.RCS_THRUSTER_BLOCK_ENTITY.get(), RcsThrusterRenderer::new);
         event.registerBlockEntityRenderer(PropulsionBlockEntities.STIRLING_ENGINE_BLOCK_ENTITY.get(), StirlingEngineRenderer::new);
         event.registerBlockEntityRenderer(PropulsionBlockEntities.REDSTONE_TRANSMISSION_BLOCK_ENTITY.get(), RedstoneTransmissionRenderer::new);
@@ -245,12 +161,6 @@ public class ModClientEvents {
 
     @SubscribeEvent
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        ModelSwapper.swapModels(event.getModels(),
-            ModelSwapper.getAllBlockStateModelLocations(PropulsionBlocks.PLATINUM_PIPE.get()),
-            PlatinumPipeModel::new);
-        ModelSwapper.swapModels(event.getModels(),
-            ModelSwapper.getAllBlockStateModelLocations(PropulsionBlocks.GLASS_PLATINUM_PIPE.get()),
-            PlatinumPipeModel::new);
         EncasedCTBehaviour behaviour = new EncasedCTBehaviour(PropulsionSpriteShifts.PLATINUM_CASING_TEXTURE);
         ModelSwapper.swapModels(event.getModels(),
             ModelSwapper.getAllBlockStateModelLocations(PropulsionBlocks.PLATINUM_CASING.get()),
@@ -272,3 +182,6 @@ public class ModClientEvents {
             PlatinumFluidVesselModel::new);
     }
 }
+
+
+

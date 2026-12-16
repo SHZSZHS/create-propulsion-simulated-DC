@@ -27,7 +27,6 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class ThrusterBlock extends AbstractThrusterBlock {
-    public static final MapCodec<ThrusterBlock> CODEC = simpleCodec(ThrusterBlock::new);
     public static final BooleanProperty MULTIBLOCK = BooleanProperty.create("multi");
 
     public ThrusterBlock(Properties properties) {
@@ -42,7 +41,7 @@ public class ThrusterBlock extends AbstractThrusterBlock {
     }
 
     @Override
-    protected VoxelShape getShape(final BlockState state,
+    public VoxelShape getShape(final BlockState state,
                                   final BlockGetter level,
                                   final BlockPos pos,
                                   final CollisionContext context) {
@@ -58,10 +57,6 @@ public class ThrusterBlock extends AbstractThrusterBlock {
         return AbstractThrusterBlockEntity.class;
     }
 
-    @Override
-    protected MapCodec<? extends DirectionalBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(@Nonnull BlockPos pos, @Nonnull BlockState state) {

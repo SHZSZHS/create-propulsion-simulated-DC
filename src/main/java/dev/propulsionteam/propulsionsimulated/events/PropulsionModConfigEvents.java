@@ -6,11 +6,11 @@ import dev.propulsionteam.propulsionsimulated.content.platinum.CoralGeneratorFue
 import dev.propulsionteam.propulsionsimulated.content.thruster.SolidThrusterFuelManager;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterFuelManager;
 
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.config.ModConfigEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class PropulsionModConfigEvents {
 
     private PropulsionModConfigEvents() {}

@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.IntBinaryOperator;
+import net.minecraft.util.Mth;
 
 public final class ThrusterObstructionMath {
     private ThrusterObstructionMath() {}
@@ -27,7 +28,7 @@ public final class ThrusterObstructionMath {
         for (int column = 0; column < width; column++) {
             for (int row = 0; row < width; row++) {
                 int weight = width == 3 && column == 1 && row == 1 ? 2 : 1;
-                clearance += weight * Math.clamp(sample.applyAsInt(column, row), 0, scanLength);
+                clearance += weight * Mth.clamp(sample.applyAsInt(column, row), 0, scanLength);
                 totalWeight += weight;
             }
         }
@@ -36,6 +37,6 @@ public final class ThrusterObstructionMath {
 
     public static int emptyBlocks(float efficiency, int scanLength) {
         if (efficiency <= 0 || scanLength < 1) return 0;
-        return Math.clamp((int) Math.floor(efficiency * scanLength), 1, scanLength);
+        return Mth.clamp((int) Math.floor(efficiency * scanLength), 1, scanLength);
     }
 }

@@ -3,6 +3,7 @@ package dev.propulsionteam.propulsionsimulated.utility;
 import com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Block;
 
 /** Resolves the direction a directional block should use from a placement context. */
 public final class DirectionalPlacement {

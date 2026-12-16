@@ -1,5 +1,9 @@
 package dev.propulsionteam.propulsionsimulated.content.platinum;
 
+import net.minecraftforge.common.util.LazyOptional;
+
+import dev.propulsionteam.propulsionsimulated.utility.CapabilityUtil;
+
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
@@ -18,12 +22,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidType;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -34,6 +38,7 @@ import static dev.propulsionteam.propulsionsimulated.content.platinum.PlatinumFl
 import static dev.propulsionteam.propulsionsimulated.content.platinum.PlatinumFluidVesselBlock.SHAPE;
 import static dev.propulsionteam.propulsionsimulated.content.platinum.PlatinumFluidVesselBlock.Shape;
 import static dev.propulsionteam.propulsionsimulated.content.platinum.PlatinumFluidVesselBlock.WindowType;
+import net.minecraftforge.common.capabilities.Capability;
 
 public class PlatinumFluidVesselBlockEntity extends FluidTankBlockEntity implements IHaveGoggleInformation, IMultiBlockEntityContainer.Fluid {
 
@@ -334,8 +339,11 @@ public class PlatinumFluidVesselBlockEntity extends FluidTankBlockEntity impleme
     }
 
     protected void refreshCapability() {
-        fluidCapability = handlerForCapability();
-        invalidateCapabilities();
+        fluidCapability = LazyOptional.of(this::handlerForCapability);
+        // 1.20.1: invalidateCaps() is terminal (see AbstractThrusterBlockEntity#refreshCapabilities);
+        // revive right away so the vessel does not lose every capability after a controller change.
+        invalidateCaps();
+        reviveCaps();
     }
 
     protected IFluidHandler handlerForCapability() {
@@ -345,7 +353,7 @@ public class PlatinumFluidVesselBlockEntity extends FluidTankBlockEntity impleme
     }
 
     public IFluidHandler getCapabilityHandler() {
-        return fluidCapability;
+        return fluidCapability.orElse(null);
     }
 
     @Override
@@ -386,12 +394,12 @@ public class PlatinumFluidVesselBlockEntity extends FluidTankBlockEntity impleme
             return true;
         }
         return containedFluidTooltip(tooltip, isPlayerSneaking,
-            level.getCapability(Capabilities.FluidHandler.BLOCK, controllerBE.getBlockPos(), null));
+            CapabilityUtil.getLazy(controllerBE, ForgeCapabilities.FLUID_HANDLER, null));
     }
 
     @Override
-    protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(compound, registries, clientPacket);
+    protected void read(CompoundTag compound, boolean clientPacket) {
+        super.read(compound, clientPacket);
 
         BlockPos controllerBefore = controller;
         int prevWidth = width;
@@ -403,12 +411,12 @@ public class PlatinumFluidVesselBlockEntity extends FluidTankBlockEntity impleme
 
         lastKnownPos = null;
         if (compound.contains("LastKnownPos")) {
-            lastKnownPos = NBTHelper.readBlockPos(compound, "LastKnownPos");
+            lastKnownPos = NbtUtils.readBlockPos(compound.getCompound("LastKnownPos"));
         }
 
         controller = null;
         if (compound.contains("Controller")) {
-            controller = NBTHelper.readBlockPos(compound, "Controller");
+            controller = NbtUtils.readBlockPos(compound.getCompound("Controller"));
         }
 
         if (isController()) {
@@ -418,7 +426,7 @@ public class PlatinumFluidVesselBlockEntity extends FluidTankBlockEntity impleme
             height = compound.getInt("Height");
             tankInventory.setCapacity(getTotalTankSize() * getCapacityMultiplier() * 2);
 
-            tankInventory.readFromNBT(registries, compound.getCompound("TankContent"));
+            tankInventory.readFromNBT(compound.getCompound("TankContent"));
             if (tankInventory.getSpace() < 0) {
                 tankInventory.drain(-tankInventory.getSpace(), FluidAction.EXECUTE);
             }
@@ -463,7 +471,7 @@ public class PlatinumFluidVesselBlockEntity extends FluidTankBlockEntity impleme
     }
 
     @Override
-    public void write(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
+    public void write(CompoundTag compound, boolean clientPacket) {
         if (updateConnectivity) {
             compound.putBoolean("Uninitialized", true);
         }
@@ -477,12 +485,12 @@ public class PlatinumFluidVesselBlockEntity extends FluidTankBlockEntity impleme
         if (isController()) {
             compound.putBoolean("Window", window);
             NBTHelper.writeEnum(compound, "WindowType", windowType);
-            compound.put("TankContent", tankInventory.writeToNBT(registries, new CompoundTag()));
+            compound.put("TankContent", tankInventory.writeToNBT(new CompoundTag()));
             compound.putInt("Size", width);
             compound.putInt("Height", height);
         }
         compound.putInt("Luminosity", luminosity);
-        super.write(compound, registries, clientPacket);
+        super.write(compound, clientPacket);
 
         if (!clientPacket) {
             return;
@@ -497,8 +505,8 @@ public class PlatinumFluidVesselBlockEntity extends FluidTankBlockEntity impleme
     }
 
     @Override
-    public void writeSafe(CompoundTag compound, HolderLookup.Provider registries) {
-        super.writeSafe(compound, registries);
+    public void writeSafe(CompoundTag compound) {
+        super.writeSafe(compound);
         if (isController()) {
             NBTHelper.writeEnum(compound, "WindowType", windowType);
         }

@@ -38,7 +38,7 @@ public final class SolidFuelThrusterScenes {
         Selection lever = util.select().position(leverPos);
         Selection chest = util.select().position(chestPos);
         ItemStack coal = new ItemStack(Items.COAL);
-        ItemStack wrench = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("create", "wrench")));
+        ItemStack wrench = new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("create", "wrench")));
 
         setLever(scene, leverPos, false);
         setBurn(scene, thruster, thrusterPos, ItemStack.EMPTY, 0, false);

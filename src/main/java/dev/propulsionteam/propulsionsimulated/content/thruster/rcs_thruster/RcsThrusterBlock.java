@@ -7,7 +7,7 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntityTicker;
 import dev.propulsionteam.propulsionsimulated.content.thruster.ThrusterInteractionHandler;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
@@ -31,15 +31,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class RcsThrusterBlock extends DirectionalBlock implements IBE<RcsThrusterBlockEntity>, IWrenchable {
-    public static final MapCodec<RcsThrusterBlock> CODEC = simpleCodec(RcsThrusterBlock::new);
 
     public RcsThrusterBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP));
     }
 
-    @Override
-    protected MapCodec<? extends DirectionalBlock> codec() { return CODEC; }
 
     public boolean isSingle() { return false; }
 
@@ -91,22 +88,12 @@ public class RcsThrusterBlock extends DirectionalBlock implements IBE<RcsThruste
         if (!level.isClientSide) withBlockEntityDo(level, pos, RcsThrusterBlockEntity::refreshPower);
     }
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
+public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+        ItemStack stack = player.getItemInHand(hand);
         if (ThrusterInteractionHandler.handleInteraction(level.getBlockEntity(pos), player, hand)) {
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
-        }
-        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-    }
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
-                                                BlockHitResult hitResult) {
-        if (ThrusterInteractionHandler.handleInteraction(level.getBlockEntity(pos), player, InteractionHand.MAIN_HAND)) {
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
-        return super.useWithoutItem(state, level, pos, player, hitResult);
+        return super.use(state, level, pos, player, hand, hitResult);
     }
 
     @Override

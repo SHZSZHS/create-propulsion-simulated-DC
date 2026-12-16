@@ -96,6 +96,10 @@ public final class LidarRaycast {
 
     public record EntityInfo(UUID id, String kind, String type, Vec3 position, @Nullable String name) {}
 
+    /**
+     * 2.1: lightweight query facade used by the lidar relay and other callers that only need
+     * "is this point/direction clear" instead of a full scan.
+     */
     public static final class Probe {
         private final Scene scene;
 
@@ -128,6 +132,7 @@ public final class LidarRaycast {
         Options options = new Options(reach, null, false, false, false, false, false, true, true, null, null, true, true);
         return new Probe(new Scene(level, anchor, Direction.UP, options, null, false));
     }
+
 
     public static Vector3d normal(Direction facing) {
         return new Vector3d(facing.getStepX(), facing.getStepY(), facing.getStepZ());

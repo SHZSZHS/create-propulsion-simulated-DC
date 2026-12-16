@@ -4,10 +4,10 @@ import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.assemblerstick.item.ModItems;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -16,6 +16,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Item on/off switches from the "items" config section.
+ *
+ * <p>1.20.1 note: recipes are plain {@link Recipe} instances (the 1.21 {@code RecipeHolder} wrapper
+ * does not exist), and {@code Recipe#getResultItem} takes a {@link RegistryAccess} instead of a
+ * {@code HolderLookup.Provider}. Item results do not consult the registry access, so
+ * {@link RegistryAccess#EMPTY} is safe here.</p>
+ */
 public final class PropulsionItemToggles {
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -30,21 +38,22 @@ public final class PropulsionItemToggles {
 
     public static Set<String> collectItemPaths() {
         Set<String> paths = new LinkedHashSet<>();
-        PropulsionBlocks.BLOCK_ITEMS.getEntries().forEach(holder -> paths.add(holder.getId().getPath()));
-        PropulsionItems.getEntries().forEach(holder -> paths.add(holder.getId().getPath()));
-        ModItems.ITEMS.getEntries().forEach(holder -> paths.add(holder.getId().getPath()));
+        net.minecraftforge.registries.ForgeRegistries.ITEMS.getKeys().stream()
+            .filter(id -> id.getNamespace().equals(dev.propulsionteam.propulsionsimulated.CreatePropulsion.ID))
+            .forEach(id -> paths.add(id.getPath()));
         paths.removeAll(EXCLUDED);
         return paths;
     }
 
-    public static List<RecipeHolder<?>> filterRecipes(Collection<RecipeHolder<?>> recipes, HolderLookup.Provider registries) {
-        List<RecipeHolder<?>> kept = new ArrayList<>(recipes.size());
+    /** Returns the recipes that should survive, or {@code null} when nothing was removed. */
+    public static List<Recipe<?>> filterRecipes(Collection<Recipe<?>> recipes) {
+        List<Recipe<?>> kept = new ArrayList<>(recipes.size());
         int removed = 0;
-        for (RecipeHolder<?> holder : recipes) {
-            if (producesDisabledItem(holder, registries)) {
+        for (Recipe<?> recipe : recipes) {
+            if (producesDisabledItem(recipe)) {
                 removed++;
             } else {
-                kept.add(holder);
+                kept.add(recipe);
             }
         }
         if (removed == 0) {
@@ -54,10 +63,10 @@ public final class PropulsionItemToggles {
         return kept;
     }
 
-    private static boolean producesDisabledItem(RecipeHolder<?> holder, HolderLookup.Provider registries) {
+    private static boolean producesDisabledItem(Recipe<?> recipe) {
         ItemStack result;
         try {
-            result = holder.value().getResultItem(registries);
+            result = recipe.getResultItem(RegistryAccess.EMPTY);
         } catch (Exception e) {
             return false;
         }

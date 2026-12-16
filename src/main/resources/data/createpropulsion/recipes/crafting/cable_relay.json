@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CDC",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "createpropulsion:cable"
+    },
+    "D": {
+      "tag": "createpropulsion:platinum_casing"
+    }
+  },
+  "result": {
+    "item": "createpropulsion:cable_relay",
+    "count": 1
+  }
+}

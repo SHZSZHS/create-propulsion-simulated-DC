@@ -19,22 +19,22 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
 public final class AutoGlueClientRenderer {
     private AutoGlueClientRenderer() {
     }
 
     @SubscribeEvent
-    public static void onClientTick(final ClientTickEvent.Post event) {
+    public static void onClientTick(final TickEvent.ClientTickEvent event) {
         final Minecraft mc = Minecraft.getInstance();
         final LocalPlayer player = mc.player;
         final Level level = mc.level;
@@ -73,7 +73,7 @@ public final class AutoGlueClientRenderer {
 
     private static @Nullable HoveredGlue findHoveredGlue(final LocalPlayer player, final List<HoneyGlueEntity> honeyGlues) {
         final Vec3 baseOrigin = player.getEyePosition();
-        final Vec3 baseTarget = RaycastHelper.getTraceTarget(player, player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE) * 5, baseOrigin);
+        final Vec3 baseTarget = RaycastHelper.getTraceTarget(player, player.getAttributeValue(net.minecraftforge.common.ForgeMod.BLOCK_REACH.get()) * 5, baseOrigin);
 
         HoneyGlueEntity closestGlue = null;
         Direction closestDir = null;

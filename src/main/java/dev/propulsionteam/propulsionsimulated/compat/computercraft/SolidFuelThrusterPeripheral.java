@@ -9,13 +9,13 @@ import dan200.computercraft.shared.peripheral.generic.methods.InventoryMethods;
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity.ControlMode;
 import dev.propulsionteam.propulsionsimulated.content.thruster.solid_fuel_thruster.SolidFuelThrusterBlockEntity;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraft.util.Mth;
+import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.world.item.Item;
 
 /**
  * Solid item-fuel thrusters use their own peripheral type so Lua can distinguish them from fluid thrusters.
@@ -54,7 +54,22 @@ public class SolidFuelThrusterPeripheral extends ThrusterPeripheralBase<SolidFue
 
     @LuaFunction
     public final double getCurrentThrustPN() {
-        return ThrusterComputerHelpers.toDisplayed(blockEntity.getCurrentThrust());
+        return blockEntity.getCurrentThrust();
+    }
+
+    @LuaFunction
+    public final double getCurrentThrustKN() {
+        return getCurrentThrustPN() / PropulsionConfig.getThrustUnitsPerKnOrDefault();
+    }
+
+    @LuaFunction
+    public final double getDisplayedThrustPN() {
+        return blockEntity.getDisplayedThrustPnForTooltip();
+    }
+
+    @LuaFunction
+    public final double getDisplayedThrustKN() {
+        return getDisplayedThrustPN() / PropulsionConfig.getThrustUnitsPerKnOrDefault();
     }
 
     @LuaFunction
@@ -63,10 +78,13 @@ public class SolidFuelThrusterPeripheral extends ThrusterPeripheralBase<SolidFue
     }
 
     @LuaFunction(mainThread = true)
-    public final Map<String, Object> getFuelItem() {
-        ItemStack fuel = blockEntity.getFuelStack();
-        if (fuel.isEmpty()) return null;
-        return Map.of("name", BuiltInRegistries.ITEM.getKey(fuel.getItem()).toString(), "count", fuel.getCount());
+    public final int getFuelAmount() {
+        return blockEntity.getFuelStack().isEmpty() ? 0 : 1;
+    }
+
+    @LuaFunction(mainThread = true)
+    public final int getFuelCapacity() {
+        return 1;
     }
 
     @LuaFunction(mainThread = true)

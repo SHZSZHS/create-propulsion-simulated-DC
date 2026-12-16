@@ -27,7 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -51,6 +51,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
+import net.minecraft.world.item.Item;
 
 public class SymCopycatWingBlock extends CopycatBlock implements BlockSubLevelLiftProvider, BlockSubLevelCustomCenterOfMass, SpecialBlockItemRequirement {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
@@ -83,24 +84,19 @@ public class SymCopycatWingBlock extends CopycatBlock implements BlockSubLevelLi
         return this.defaultBlockState().setValue(AXIS, context.getNearestLookingDirection().getAxis());
     }
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult ray) {
+public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult ray) {
+        ItemStack stack = player.getItemInHand(hand);
         if (player != null && !player.isShiftKeyDown() && player.mayBuild()) {
             IPlacementHelper placementHelper = PlacementHelpers.get(placementHelperId);
             if (placementHelper.matchesItem(stack) && stack.getItem() instanceof BlockItem blockItem) {
                 var offset = placementHelper.getOffset(player, world, state, pos, ray);
                 if (offset.isSuccessful()) {
-                    if (world.isClientSide) return ItemInteractionResult.SUCCESS;
+                    if (world.isClientSide) return InteractionResult.SUCCESS;
                     return offset.placeInWorld(world, blockItem, player, hand, ray);
                 }
             }
         }
-        return super.useItemOn(stack, state, world, pos, player, hand, ray);
-    }
-
-	public InteractionResult use(@Nonnull BlockState state, @Nonnull Level world, @Nonnull BlockPos pos, @Nonnull Player player, @Nonnull InteractionHand hand, @Nonnull BlockHitResult ray) {
-        // Placement with an item is handled in useItemOn() to support Create's helper arrows.
-        return InteractionResult.PASS;
+        return super.use(state, world, pos, player, hand, ray);
     }
 
     public int getWidth() {

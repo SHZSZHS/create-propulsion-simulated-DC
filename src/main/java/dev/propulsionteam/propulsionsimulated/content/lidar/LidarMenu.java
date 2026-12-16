@@ -3,21 +3,21 @@ package dev.propulsionteam.propulsionsimulated.content.lidar;
 import com.simibubi.create.foundation.gui.menu.GhostItemMenu;
 import dev.propulsionteam.propulsionsimulated.registries.PropulsionMenuTypes;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
 
 public class LidarMenu extends GhostItemMenu<LidarBlockEntity> {
     public static final int FILTER_X = 12, FILTER_Y = 93, FILTER_COLUMNS = 9, FILTER_STEP_X = 18, FILTER_STEP_Y = 18;
     public static final int INVENTORY_X = 33, INVENTORY_Y = 179;
 
-    public LidarMenu(MenuType<?> type, int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
+    public LidarMenu(MenuType<?> type, int id, Inventory inv, FriendlyByteBuf extraData) {
         super(type, id, inv, extraData);
     }
 
@@ -31,7 +31,7 @@ public class LidarMenu extends GhostItemMenu<LidarBlockEntity> {
 
     @Override
     @OnlyIn(Dist.CLIENT)
-    protected LidarBlockEntity createOnClient(RegistryFriendlyByteBuf extraData) {
+    protected LidarBlockEntity createOnClient(FriendlyByteBuf extraData) {
         return Minecraft.getInstance().level.getBlockEntity(extraData.readBlockPos()) instanceof LidarBlockEntity lidar ? lidar : null;
     }
 

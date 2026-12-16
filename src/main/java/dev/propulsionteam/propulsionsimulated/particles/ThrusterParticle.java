@@ -2,7 +2,6 @@ package dev.propulsionteam.propulsionsimulated.particles;
 
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
-import dev.propulsionteam.propulsionsimulated.mixin.client.ParticleTrackingAccessor;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.particle.ParticleSubLevelKickable;
 import dev.ryanhcode.sable.mixinterface.particle.ParticleExtension;
@@ -14,10 +13,10 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 public abstract class ThrusterParticle extends SimpleAnimatedParticle implements ParticleSubLevelKickable {
-    protected static final ResourceLocation PARTICLES_ATLAS = ResourceLocation.withDefaultNamespace("textures/atlas/particles.png");
+    protected static final ResourceLocation PARTICLES_ATLAS = new ResourceLocation("minecraft", "textures/atlas/particles.png");
     private static final boolean PYM = ModList.get().isLoaded("pym");
     private final ParticleScale particleScale = new ParticleScale();
     private final double initialOwnerScale;
@@ -169,7 +168,7 @@ public abstract class ThrusterParticle extends SimpleAnimatedParticle implements
             } catch (RuntimeException ignored) {
             }
         }
-        ((ParticleTrackingAccessor) this).propulsion$setTrackingSubLevel(null);
+        ((ParticleExtension) this).sable$setTrackingSubLevel(null, Vec3.ZERO);
         anchor = null;
     }
 

@@ -35,7 +35,7 @@ import dev.ryanhcode.sable.api.block.BlockSubLevelAssemblyListener;
 
 public abstract class AbstractBurnerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, BlockSubLevelAssemblyListener {
     public static final TagKey<Block> THERMOSTAT_TARGETS = BlockTags.create(
-        ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "thermostat_targets"));
+        new ResourceLocation(CreatePropulsion.ID, "thermostat_targets"));
     protected HeatSourceBehavior heatSource;
     protected HeatLevelString heatLevelName = HeatLevelString.COLD;
     protected boolean isPowered = false;
@@ -203,15 +203,15 @@ public abstract class AbstractBurnerBlockEntity extends SmartBlockEntity impleme
     //NBT
 
     @Override
-    protected void write(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
+    protected void write(CompoundTag tag, boolean clientPacket) {
+        super.write(tag, clientPacket);
         tag.putString("heatLevelName", heatLevelName.name());
         tag.putBoolean("isPowered", isPowered);
     }
 
     @Override
-    protected void read(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(tag, registries, clientPacket);
+    protected void read(CompoundTag tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
         if (tag.contains("heatLevelName"))
             heatLevelName = HeatLevelString.valueOf(tag.getString("heatLevelName"));
         isPowered = tag.getBoolean("isPowered");

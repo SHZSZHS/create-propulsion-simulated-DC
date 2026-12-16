@@ -3,6 +3,7 @@ package dev.propulsionteam.propulsionsimulated.content.thruster;
 import com.simibubi.create.foundation.gui.menu.AbstractSimiContainerScreen;
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import dev.propulsionteam.propulsionsimulated.network.ActivationLinkApplyPacket;
+import dev.propulsionteam.propulsionsimulated.network.PropulsionPackets;
 import net.createmod.catnip.gui.widget.AbstractSimiWidget;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,11 +11,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.network.PacketDistributor;
 
 
 public class ActivationLinkScreen extends AbstractSimiContainerScreen<ActivationLinkMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "textures/gui/activation_link.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(CreatePropulsion.ID, "textures/gui/activation_link.png");
     private static final String KEY = "gui." + CreatePropulsion.ID + ".activation_link.";
     private static final int WIDTH = 218, HEIGHT = 46;
     private static final int TITLE_Y = 3;
@@ -39,7 +40,7 @@ public class ActivationLinkScreen extends AbstractSimiContainerScreen<Activation
             }));
         addRenderableWidget(new IconButton(leftPos + APPLY_X, topPos + BUTTON_Y, APPLY_ICON_U, APPLY_ICON_W, APPLY_ICON_H,
             "apply", () -> {
-                PacketDistributor.sendToServer(ActivationLinkApplyPacket.INSTANCE);
+                PropulsionPackets.sendToServer(ActivationLinkApplyPacket.INSTANCE);
                 onClose();
             }));
     }

@@ -1,6 +1,5 @@
 package dev.propulsionteam.propulsionsimulated.content.lidar;
 
-import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntityTicker;
@@ -9,6 +8,7 @@ import net.createmod.catnip.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
@@ -27,20 +27,15 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.network.NetworkHooks;
 
 public class LidarBlock extends DirectionalBlock implements IBE<LidarBlockEntity>, IWrenchable {
-    public static final MapCodec<LidarBlock> CODEC = simpleCodec(LidarBlock::new);
     private static final VoxelShaper SHAPE = VoxelShaper.forDirectional(
         Shapes.or(Block.box(3, 0, 3, 13, 2, 13), Block.box(4, 2, 4, 12, 6, 12)), Direction.UP);
 
     public LidarBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP));
-    }
-
-    @Override
-    protected MapCodec<? extends DirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -84,22 +79,23 @@ public class LidarBlock extends DirectionalBlock implements IBE<LidarBlockEntity
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.isShiftKeyDown()) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         withBlockEntityDo(level, pos, lidar -> {
-            if (player instanceof ServerPlayer serverPlayer) serverPlayer.openMenu(lidar, pos);
+            if (player instanceof ServerPlayer serverPlayer)
+                NetworkHooks.openScreen(serverPlayer, lidar, buf -> buf.writeBlockPos(pos));
         });
         return InteractionResult.SUCCESS;
     }
 
     @Override
-    protected boolean isSignalSource(BlockState state) {
+    public boolean isSignalSource(BlockState state) {
         return true;
     }
 
     @Override
-    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         if (direction == state.getValue(FACING).getOpposite()) return 0;
         return level.getBlockEntity(pos) instanceof LidarBlockEntity lidar ? lidar.getSignal() : 0;
     }

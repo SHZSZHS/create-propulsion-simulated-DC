@@ -33,21 +33,36 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraft.world.phys.Vec3;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID)
+
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID)
 public class ForgeEvents {
+
+    @SubscribeEvent
+    public static void onRightClickBurner(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        net.minecraft.world.level.Level level = event.getLevel();
+        net.minecraft.core.BlockPos pos = event.getPos();
+        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof dev.propulsionteam.propulsionsimulated.content.heat.burners.solid.SolidBurnerBlock)) { return; }
+        net.minecraft.world.item.ItemStack held = event.getItemStack();
+        if (held.isEmpty() || !(held.getItem() instanceof net.minecraft.world.item.BlockItem)) { return; }
+        net.minecraft.world.InteractionResult result = state.use(level, event.getEntity(), event.getHand(), event.getHitVec());
+        if (result.consumesAction()) { event.setCancellationResult(result); event.setCanceled(true); }
+    }
+
+
     private static final ResourceKey<DamageType> CORAL_SUBMERSION_DAMAGE_TYPE = ResourceKey.create(
         Registries.DAMAGE_TYPE,
-        ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "coral_submersion")
+        new ResourceLocation(CreatePropulsion.ID, "coral_submersion")
     );
     private static final int CORAL_DAMAGE_INTERVAL_TICKS = 20;
     private static final float CORAL_DAMAGE_AMOUNT = 8.0f;
@@ -95,12 +110,15 @@ public class ForgeEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity().level() instanceof ServerLevel serverLevel)) {
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        if (!(event.player.level() instanceof ServerLevel serverLevel)) {
             return;
         }
 
-        Player player = event.getEntity();
+        Player player = event.player;
         if (!hasFullNetheriteDivingProtection(player)
             && isTouchingFluid(serverLevel, player, PropulsionFluids.HYDRAZINE.get(), PropulsionFluids.FLOWING_HYDRAZINE.get())) {
             int exposureTicks = Math.min(player.getPersistentData().getInt("createpropulsion:hydrazine_exposure") + 1, 1200);
@@ -185,7 +203,7 @@ public class ForgeEvents {
         }
     }
 
-    private static void applyHydrazineEffect(Player player, Holder<MobEffect> effect, int duration, int amplifier) {
+    private static void applyHydrazineEffect(Player player, MobEffect effect, int duration, int amplifier) {
         MobEffectInstance current = player.getEffect(effect);
         if (current == null || current.getAmplifier() < amplifier || current.getDuration() <= 20) {
             player.addEffect(new MobEffectInstance(effect, duration, amplifier));

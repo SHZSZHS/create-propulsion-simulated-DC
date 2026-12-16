@@ -1,5 +1,7 @@
 package dev.propulsionteam.propulsionsimulated.content.cable;
 
+
+import dev.propulsionteam.propulsionsimulated.utility.CapabilityUtil;
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.content.cable.fe.FeCableBlock;
 import dev.propulsionteam.propulsionsimulated.content.cable.fe.FeCableBlockEntity;
@@ -11,8 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.energy.IEnergyStorage;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -152,7 +154,7 @@ public final class CableNetworkManager {
                     continue;
                 }
                 Direction face = direction.getOpposite();
-                IEnergyStorage storage = level.getCapability(Capabilities.EnergyStorage.BLOCK, neighbor, face);
+                IEnergyStorage storage = CapabilityUtil.get(level, neighbor, ForgeCapabilities.ENERGY, face);
                 if (storage != null) {
                     endpoints.add(new EndpointLocation(neighbor.immutable(), face));
                 }
@@ -168,8 +170,7 @@ public final class CableNetworkManager {
         }
         Map<BlockPos, EnergyEndpoint> endpointsByPosition = new LinkedHashMap<>();
         for (EndpointLocation endpoint : network.endpoints) {
-            IEnergyStorage storage = level.getCapability(
-                Capabilities.EnergyStorage.BLOCK, endpoint.pos, endpoint.face);
+            IEnergyStorage storage = CapabilityUtil.get(level, endpoint.pos, ForgeCapabilities.ENERGY, endpoint.face);
             if (storage != null) {
                 endpointsByPosition.computeIfAbsent(endpoint.pos, EnergyEndpoint::new)
                     .addStorage(storage);

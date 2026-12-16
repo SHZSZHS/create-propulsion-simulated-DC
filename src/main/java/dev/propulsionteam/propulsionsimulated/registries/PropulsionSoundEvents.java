@@ -1,35 +1,35 @@
 package dev.propulsionteam.propulsionsimulated.registries;
 
+
+import net.minecraftforge.registries.ForgeRegistries;
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public class PropulsionSoundEvents {
     private static final DeferredRegister<SoundEvent> SOUND_EVENTS =
-        DeferredRegister.create(Registries.SOUND_EVENT, CreatePropulsion.ID);
+        DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, CreatePropulsion.ID);
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> RCS_LOOP = register("rcs_loop");
-    public static final DeferredHolder<SoundEvent, SoundEvent> RCS_OFF = register("rcs_off");
-    public static final DeferredHolder<SoundEvent, SoundEvent> THRUSTER_STARTUP = register("thruster_startup");
-    public static final DeferredHolder<SoundEvent, SoundEvent> THRUSTER_LOOP = SOUND_EVENTS.register(
+    public static final RegistryObject<SoundEvent> RCS_LOOP = register("rcs_loop");
+    public static final RegistryObject<SoundEvent> RCS_OFF = register("rcs_off");
+    public static final RegistryObject<SoundEvent> THRUSTER_STARTUP = register("thruster_startup");
+    public static final RegistryObject<SoundEvent> THRUSTER_LOOP = SOUND_EVENTS.register(
         "thruster_loop",
-        () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "thruster_loop"))
+        () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(CreatePropulsion.ID, "thruster_loop"))
     );
-    public static final DeferredHolder<SoundEvent, SoundEvent> THRUSTER_OFF = register("thruster_off");
-    public static final DeferredHolder<SoundEvent, SoundEvent> ION_THRUSTER_STARTUP = register("ion_thruster_startup");
-    public static final DeferredHolder<SoundEvent, SoundEvent> ION_THRUSTER_LOOP = register("ion_thruster_loop");
-    public static final DeferredHolder<SoundEvent, SoundEvent> ION_THRUSTER_OFF = register("ion_thruster_off");
-    public static final DeferredHolder<SoundEvent, SoundEvent> VECTOR_CORE_ENABLE = register("vector_core_enable");
-    public static final DeferredHolder<SoundEvent, SoundEvent> VECTOR_CORE_DISABLE = register("vector_core_disable");
+    public static final RegistryObject<SoundEvent> THRUSTER_OFF = register("thruster_off");
+    public static final RegistryObject<SoundEvent> ION_THRUSTER_STARTUP = register("ion_thruster_startup");
+    public static final RegistryObject<SoundEvent> ION_THRUSTER_LOOP = register("ion_thruster_loop");
+    public static final RegistryObject<SoundEvent> ION_THRUSTER_OFF = register("ion_thruster_off");
 
-    private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
+    private static RegistryObject<SoundEvent> register(String name) {
         return SOUND_EVENTS.register(
             name,
-            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, name))
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(CreatePropulsion.ID, name))
         );
     }
 

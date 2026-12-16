@@ -2,6 +2,7 @@ package dev.propulsionteam.propulsionsimulated.content.lidar;
 
 import dev.propulsionteam.propulsionsimulated.network.LidarDebugPacket;
 import dev.propulsionteam.propulsionsimulated.network.SunDebugPacket;
+import dev.propulsionteam.propulsionsimulated.network.PropulsionPackets;
 import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import net.minecraft.core.BlockPos;
@@ -9,12 +10,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.world.level.block.Block;
 
 public final class LidarDebug {
     public static final byte MISS = 0, BLOCK = 1, SHIP = 2, ENTITY = 3;
@@ -51,10 +53,14 @@ public final class LidarDebug {
         for (ServerPlayer player : server.players()) {
             if (!VIEWERS.contains(player.getUUID()) || !player.hasPermissions(2) || player.position().distanceToSqr(trace.origin) > VIEW_DISTANCE * VIEW_DISTANCE) continue;
             if (packet == null) packet = new LidarDebugPacket(lidar.asLong(), trace.origin, trace.ends.toFloatArray(), trace.kinds.toByteArray());
-            PacketDistributor.sendToPlayer(player, packet);
+            PropulsionPackets.sendToPlayer(packet, player);
         }
     }
 
+    /**
+     * 2.1: sends per-ray segments (start + end + kind) instead of only the hit points, so the
+     * client can draw where each ray was cast. Used by the lidar relay and the debug view.
+     */
     public static void sendRays(Level level, BlockPos holder, @Nullable Trace trace) {
         if (trace == null || trace.origin == null || !(level instanceof ServerLevel server)) return;
         if (!server.getServer().isSameThread()) {
@@ -65,7 +71,7 @@ public final class LidarDebug {
         for (ServerPlayer player : server.players()) {
             if (!VIEWERS.contains(player.getUUID()) || !player.hasPermissions(2) || player.position().distanceToSqr(trace.origin) > VIEW_DISTANCE * VIEW_DISTANCE) continue;
             if (packet == null) packet = new SunDebugPacket(holder.asLong(), trace.starts.toFloatArray(), trace.ends.toFloatArray(), trace.kinds.toByteArray());
-            PacketDistributor.sendToPlayer(player, packet);
+            PropulsionPackets.sendToPlayer(packet, player);
         }
     }
 

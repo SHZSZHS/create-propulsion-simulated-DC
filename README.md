@@ -1,3 +1,12 @@
+## Create Propulsion: Simulated for 1.20.1 Forge
+
+This repository contains an unofficial 1.20.1 Forge adaptation of
+[Create Propulsion: Simulated](https://github.com/Propulsion-Team/create-propulsion-simulated).
+
+This port has only been partially tested in [DeceasedCraft](https://www.curseforge.com/minecraft/modpacks/deceasedcraft), The game may crash at any time or corrupt saved worlds, so use it with caution and back up your worlds.
+
+## Upstream README
+
 <p align="center">
   <img width="170" height="170" src="https://github.com/Propulsion-Team/create-propulsion-simulated/blob/main/src/main/resources/icon.png">
 </p>

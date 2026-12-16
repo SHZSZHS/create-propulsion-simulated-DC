@@ -44,11 +44,6 @@ public class LiquidBurnerBlock extends AbstractBurnerBlock {
     }
 
     @Override
-    public MapCodec<LiquidBurnerBlock> codec() {
-        return Block.CODEC.xmap(props -> (LiquidBurnerBlock) this, block -> (LiquidBurnerBlock) block);
-    }
-
-    @Override
     public BlockState getStateForPlacement(@Nonnull BlockPlaceContext context) {
         Direction baseDirection = context.getHorizontalDirection();
         Direction placeDirection;

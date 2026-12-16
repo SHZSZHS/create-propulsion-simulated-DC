@@ -3,6 +3,8 @@ package dev.propulsionteam.propulsionsimulated.particles.plume;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -12,8 +14,7 @@ import net.minecraft.client.particle.ParticleEngine.SpriteParticleRegistration;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -88,53 +89,82 @@ public class PlumeParticleData implements ParticleOptions, ICustomParticleDataWi
         return ParticleTypes.getPlumeType();
     }
 
-    public MapCodec<PlumeParticleData> getCodec(ParticleType<PlumeParticleData> type) {
-		return RecordCodecBuilder.mapCodec(instance -> instance.group(
-            ResourceLocation.CODEC.listOf().optionalFieldOf("override_textures", List.of()).forGetter(PlumeParticleData::overrideTextures),
-            Codec.INT.optionalFieldOf("override_color").forGetter(data -> java.util.Optional.ofNullable(data.overrideColor)),
-            Codec.FLOAT.optionalFieldOf("override_size").forGetter(data -> java.util.Optional.ofNullable(data.overrideSize)),
-            Codec.FLOAT.optionalFieldOf("startup_progress").forGetter(data -> java.util.Optional.ofNullable(data.startupProgress)),
-            Codec.DOUBLE.optionalFieldOf("inherited_velocity_x", 0.0d).forGetter(data -> data.inheritedVelocity.x),
-            Codec.DOUBLE.optionalFieldOf("inherited_velocity_y", 0.0d).forGetter(data -> data.inheritedVelocity.y),
-            Codec.DOUBLE.optionalFieldOf("inherited_velocity_z", 0.0d).forGetter(data -> data.inheritedVelocity.z),
-            Codec.FLOAT.optionalFieldOf("trail_coverage", 0.0f).forGetter(PlumeParticleData::trailCoverage),
-            BlockPos.CODEC.optionalFieldOf("source").forGetter(data -> java.util.Optional.ofNullable(data.source))
-        ).apply(instance, (textures, color, size, startup, vx, vy, vz, coverage, source) -> new PlumeParticleData(
-                textures, color.orElse(null), size.orElse(null), startup.orElse(null), new Vec3(vx, vy, vz), coverage, source.orElse(null))));
-	}
-
-    @Override
-    public StreamCodec<? super RegistryFriendlyByteBuf, PlumeParticleData> getStreamCodec() {
-        return StreamCodec.of((buf, data) -> {
-            buf.writeCollection(data.overrideTextures, (b, rl) -> b.writeResourceLocation(rl));
-            buf.writeBoolean(data.overrideColor != null);
-            if (data.overrideColor != null) {
-                buf.writeInt(data.overrideColor);
+    public Codec<PlumeParticleData> getCodec(ParticleType<PlumeParticleData> type) {
+        return net.minecraft.nbt.CompoundTag.CODEC.xmap(tag -> {
+            java.util.List<ResourceLocation> textures = new java.util.ArrayList<>();
+            net.minecraft.nbt.ListTag textureList = tag.getList("override_textures", 8);
+            for (int i = 0; i < textureList.size(); i++) {
+                textures.add(new ResourceLocation(textureList.getString(i)));
             }
-            buf.writeBoolean(data.overrideSize != null);
-            if (data.overrideSize != null) {
-                buf.writeFloat(data.overrideSize);
+            Integer color = tag.contains("override_color") ? tag.getInt("override_color") : null;
+            Float size = tag.contains("override_size") ? tag.getFloat("override_size") : null;
+            Float startup = tag.contains("startup_progress") ? tag.getFloat("startup_progress") : null;
+            Vec3 velocity = new Vec3(tag.getDouble("inherited_velocity_x"), tag.getDouble("inherited_velocity_y"), tag.getDouble("inherited_velocity_z"));
+            float coverage = tag.getFloat("trail_coverage");
+            BlockPos src = tag.contains("source", 10) ? net.minecraft.nbt.NbtUtils.readBlockPos(tag.getCompound("source")) : null;
+            return new PlumeParticleData(textures, color, size, startup, velocity, coverage, src);
+        }, data -> {
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            net.minecraft.nbt.ListTag textureList = new net.minecraft.nbt.ListTag();
+            for (ResourceLocation texture : data.overrideTextures()) {
+                textureList.add(net.minecraft.nbt.StringTag.valueOf(texture.toString()));
             }
-            buf.writeBoolean(data.startupProgress != null);
-            if (data.startupProgress != null) buf.writeFloat(data.startupProgress);
-            buf.writeDouble(data.inheritedVelocity.x);
-            buf.writeDouble(data.inheritedVelocity.y);
-            buf.writeDouble(data.inheritedVelocity.z);
-            buf.writeFloat(data.trailCoverage);
-            buf.writeBoolean(data.source != null);
-            if (data.source != null) buf.writeBlockPos(data.source);
-        }, buf -> {
-            List<ResourceLocation> textures = buf.readCollection(ArrayList::new, b -> b.readResourceLocation());
-            Integer color = buf.readBoolean() ? buf.readInt() : null;
-            Float size = buf.readBoolean() ? buf.readFloat() : null;
-            Float startup = buf.readBoolean() ? buf.readFloat() : null;
-            Vec3 inheritedVelocity = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
-            float coverage = buf.readFloat();
-            BlockPos source = buf.readBoolean() ? buf.readBlockPos() : null;
-            return new PlumeParticleData(textures, color, size, startup, inheritedVelocity, coverage, source);
+            tag.put("override_textures", textureList);
+            if (data.overrideColor() != null) tag.putInt("override_color", data.overrideColor());
+            if (data.overrideSize() != null) tag.putFloat("override_size", data.overrideSize());
+            if (data.startupProgress() != null) tag.putFloat("startup_progress", data.startupProgress());
+            tag.putDouble("inherited_velocity_x", data.inheritedVelocity().x);
+            tag.putDouble("inherited_velocity_y", data.inheritedVelocity().y);
+            tag.putDouble("inherited_velocity_z", data.inheritedVelocity().z);
+            tag.putFloat("trail_coverage", data.trailCoverage());
+            if (data.source() != null) tag.put("source", net.minecraft.nbt.NbtUtils.writeBlockPos(data.source()));
+            return tag;
         });
     }
 
+    @Override
+    public void writeToNetwork(FriendlyByteBuf buf) {
+        buf.writeCollection(this.overrideTextures, (b, rl) -> b.writeResourceLocation(rl));
+        buf.writeBoolean(this.overrideColor != null);
+        if (this.overrideColor != null) buf.writeInt(this.overrideColor);
+        buf.writeBoolean(this.overrideSize != null);
+        if (this.overrideSize != null) buf.writeFloat(this.overrideSize);
+        buf.writeBoolean(this.startupProgress != null);
+        if (this.startupProgress != null) buf.writeFloat(this.startupProgress);
+        buf.writeDouble(this.inheritedVelocity.x);
+        buf.writeDouble(this.inheritedVelocity.y);
+        buf.writeDouble(this.inheritedVelocity.z);
+        buf.writeFloat(this.trailCoverage);
+        buf.writeBoolean(this.source != null);
+        if (this.source != null) buf.writeBlockPos(this.source);
+    }
+
+    @Override
+    public String writeToString() {
+        return "createpropulsion:PlumeParticleData";
+    }
+
+    @Override
+    public ParticleOptions.Deserializer<PlumeParticleData> getDeserializer() {
+        return new ParticleOptions.Deserializer<>() {
+            @Override
+            public PlumeParticleData fromCommand(ParticleType<PlumeParticleData> type, StringReader reader) throws CommandSyntaxException {
+                throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().create();
+            }
+
+            @Override
+            public PlumeParticleData fromNetwork(ParticleType<PlumeParticleData> type, FriendlyByteBuf buf) {
+                List<ResourceLocation> textures = buf.readCollection(ArrayList::new, b -> b.readResourceLocation());
+                Integer color = buf.readBoolean() ? buf.readInt() : null;
+                Float size = buf.readBoolean() ? buf.readFloat() : null;
+                Float startup = buf.readBoolean() ? buf.readFloat() : null;
+                Vec3 inheritedVelocity = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
+                float coverage = buf.readFloat();
+                BlockPos source = buf.readBoolean() ? buf.readBlockPos() : null;
+                return new PlumeParticleData(textures, color, size, startup, inheritedVelocity, coverage, source);
+            }
+        };
+    }
     @Override
 	public SpriteParticleRegistration<PlumeParticleData> getMetaFactory() {
         return PlumeParticle.Factory::new;

@@ -9,7 +9,7 @@ import dev.ryanhcode.sable.Sable;
 import net.createmod.catnip.math.VecHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -17,16 +17,16 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
 
 public class ActivationLinkMenu extends GhostItemMenu<SmartBlockEntity> {
     public static final int FREQUENCY_X = 92, FREQUENCY_Y = 22, FREQUENCY_STEP = 18;
     public static final int INVENTORY_X = 29, INVENTORY_Y = 68;
 
-    public ActivationLinkMenu(MenuType<?> type, int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
+    public ActivationLinkMenu(MenuType<?> type, int id, Inventory inv, FriendlyByteBuf extraData) {
         super(type, id, inv, extraData);
     }
 
@@ -39,21 +39,24 @@ public class ActivationLinkMenu extends GhostItemMenu<SmartBlockEntity> {
         if (!(level.getBlockEntity(pos) instanceof SmartBlockEntity thruster) || link(thruster) == null)
             return false;
         if (player instanceof ServerPlayer serverPlayer)
-            serverPlayer.openMenu(new SimpleMenuProvider(
+            net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider(
                 (id, inv, p) -> new ActivationLinkMenu(PropulsionMenuTypes.ACTIVATION_LINK.get(), id, inv, thruster),
-                Component.translatable("gui.createpropulsion.activation_link.title")), pos);
+                Component.translatable("gui.createpropulsion.activation_link.title")), buf -> buf.writeBlockPos(pos));
         return true;
     }
 
     @Override
     @OnlyIn(Dist.CLIENT)
-    protected SmartBlockEntity createOnClient(RegistryFriendlyByteBuf extraData) {
+    protected SmartBlockEntity createOnClient(FriendlyByteBuf extraData) {
         return Minecraft.getInstance().level.getBlockEntity(extraData.readBlockPos()) instanceof SmartBlockEntity thruster
             ? thruster : null;
     }
 
     private static VectorRedstoneLinkBehaviour link(SmartBlockEntity thruster) {
-        if (thruster instanceof RcsThrusterBlockEntity rcs) return rcs.getActivationLink();
+        // 2.1: RCS thrusters expose one activation receiver per nozzle; the single variant uses index 0.
+        if (thruster instanceof RcsThrusterBlockEntity rcs) {
+            return rcs.getActivationLink();
+        }
         return thruster.getBehaviour(VectorRedstoneLinkBehaviour.ACTIVATION_TYPE);
     }
 

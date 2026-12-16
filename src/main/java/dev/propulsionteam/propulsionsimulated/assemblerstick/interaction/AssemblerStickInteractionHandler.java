@@ -29,17 +29,18 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import org.joml.Vector3d;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.world.level.block.Block;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID)
 public final class AssemblerStickInteractionHandler {
     private static final int COOLDOWN_TICKS = 10;
 

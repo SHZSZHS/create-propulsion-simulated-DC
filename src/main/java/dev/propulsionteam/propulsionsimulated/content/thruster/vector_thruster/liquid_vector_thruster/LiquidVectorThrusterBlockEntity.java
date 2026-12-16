@@ -27,8 +27,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import org.joml.Vector3d;
 import java.util.List;
 
@@ -110,7 +110,7 @@ public class LiquidVectorThrusterBlockEntity extends VectorThrusterBlockEntity {
     }
 
     private void setSignal(int power, Direction localSide) {
-        int clamped = Math.clamp(power, 0, 15);
+        int clamped = Mth.clamp(power, 0, 15);
         float prev = switch (localSide) {
             case WEST -> westSignal;
             case EAST -> eastSignal;
@@ -291,7 +291,7 @@ public class LiquidVectorThrusterBlockEntity extends VectorThrusterBlockEntity {
 
         Vector3d exhaust = new Vector3d(localExhaustDirection.x, localExhaustDirection.y, localExhaustDirection.z);
         double yawRad = Math.atan2(exhaust.dot(right), -exhaust.dot(forward));
-        double pitchRad = -Math.asin(Math.clamp(exhaust.dot(up), -1.0d, 1.0d));
+        double pitchRad = -Math.asin(Mth.clamp(exhaust.dot(up), -1.0d, 1.0d));
 
         Vector3d neutralNozzle = new Vector3d(center).fma(-nozzleOffset, forward);
         Vector3d relative = neutralNozzle.sub(pivot, new Vector3d());
@@ -314,7 +314,7 @@ public class LiquidVectorThrusterBlockEntity extends VectorThrusterBlockEntity {
         double firstHitDistance = sample.firstHitDistance();
         float newEfficiency = scanLength <= 0
             ? 0.0f
-            : Math.clamp((float) (firstHitDistance / scanLength), 0.0f, 1.0f);
+            : Mth.clamp((float) (firstHitDistance / scanLength), 0.0f, 1.0f);
         int newEmptyBlocks = sample.emptyBlocksEstimate();
 
         if (this.emptyBlocks != newEmptyBlocks || Math.abs(this.obstructionEfficiency - newEfficiency) > 1e-4f) {
@@ -537,8 +537,8 @@ public class LiquidVectorThrusterBlockEntity extends VectorThrusterBlockEntity {
     }
 
     @Override
-    protected void write(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(compound, registries, clientPacket);
+    protected void write(CompoundTag compound, boolean clientPacket) {
+        super.write(compound, clientPacket);
         compound.putFloat("WestSignal", westSignal);
         compound.putFloat("EastSignal", eastSignal);
         compound.putFloat("DownSignal", downSignal);
@@ -551,8 +551,8 @@ public class LiquidVectorThrusterBlockEntity extends VectorThrusterBlockEntity {
     }
 
     @Override
-    protected void read(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(compound, registries, clientPacket);
+    protected void read(CompoundTag compound, boolean clientPacket) {
+        super.read(compound, clientPacket);
         westSignal = compound.getFloat("WestSignal");
         eastSignal = compound.getFloat("EastSignal");
         downSignal = compound.getFloat("DownSignal");
@@ -572,6 +572,6 @@ public class LiquidVectorThrusterBlockEntity extends VectorThrusterBlockEntity {
         int scanLength = PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
         obstructionEfficiency = compound.contains("ObstructionEfficiency")
             ? compound.getFloat("ObstructionEfficiency")
-            : (scanLength <= 0 ? 0.0f : Math.clamp((float) emptyBlocks / (float) scanLength, 0.0f, 1.0f));
+            : (scanLength <= 0 ? 0.0f : Mth.clamp((float) emptyBlocks / (float) scanLength, 0.0f, 1.0f));
     }
 }

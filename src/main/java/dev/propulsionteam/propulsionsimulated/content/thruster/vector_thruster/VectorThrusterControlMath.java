@@ -1,6 +1,7 @@
 package dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster;
 
 import org.joml.Vector3d;
+import net.minecraft.util.Mth;
 
 public final class VectorThrusterControlMath {
     private VectorThrusterControlMath() {}
@@ -9,7 +10,7 @@ public final class VectorThrusterControlMath {
         if (Double.isNaN(coordinate)) {
             return 0.0f;
         }
-        return (float) Math.clamp(coordinate, -1.0d, 1.0d);
+        return (float) Mth.clamp(coordinate, -1.0d, 1.0d);
     }
 
     public static float positiveSignal(float coordinate) {
@@ -21,7 +22,7 @@ public final class VectorThrusterControlMath {
     }
 
     public static float coordinateFromSignals(float positiveSignal, float negativeSignal) {
-        return Math.clamp((positiveSignal - negativeSignal) / 15.0f, -1.0f, 1.0f);
+        return Mth.clamp((positiveSignal - negativeSignal) / 15.0f, -1.0f, 1.0f);
     }
 
     public record Coordinates(float x, float y) {}
@@ -53,11 +54,11 @@ public final class VectorThrusterControlMath {
                                                  double maxAngleDegrees, float partialTick) {
         Vector3d current = direction(x, y, maxAngleDegrees);
         Vector3d target = direction(targetX, targetY, maxAngleDegrees);
-        return rotateTowards(current, target, current.angle(target) * Math.clamp(partialTick, 0.0f, 1.0f));
+        return rotateTowards(current, target, current.angle(target) * Mth.clamp(partialTick, 0.0f, 1.0f));
     }
 
     private static Vector3d rotateTowards(Vector3d current, Vector3d target, double step) {
-        double dot = Math.clamp(current.dot(target), -1.0d, 1.0d);
+        double dot = Mth.clamp(current.dot(target), -1.0d, 1.0d);
         double angle = Math.acos(dot);
         if (angle <= step || angle < 1.0e-10d) return current.set(target);
 

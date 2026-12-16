@@ -1,42 +1,41 @@
 package dev.propulsionteam.propulsionsimulated.network;
 
-import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
-import dev.propulsionteam.propulsionsimulated.client.LidarDebugRenderer;
+import java.util.function.Supplier;
+
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
 
-public record LidarDebugPacket(long lidar, Vec3 origin, float[] ends, byte[] kinds) implements CustomPacketPayload {
-    public static final Type<LidarDebugPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "lidar_debug"));
-    public static final StreamCodec<FriendlyByteBuf, LidarDebugPacket> STREAM_CODEC =
-            StreamCodec.ofMember(LidarDebugPacket::write, LidarDebugPacket::read);
+/** Server to client: one lidar scan, drawn by the client-side debug renderer. */
+public record LidarDebugPacket(long lidar, Vec3 origin, float[] ends, byte[] kinds) {
 
-    private static LidarDebugPacket read(FriendlyByteBuf buf) {
+    public static void encode(LidarDebugPacket packet, FriendlyByteBuf buf) {
+        buf.writeLong(packet.lidar());
+        buf.writeDouble(packet.origin().x);
+        buf.writeDouble(packet.origin().y);
+        buf.writeDouble(packet.origin().z);
+        buf.writeByteArray(packet.kinds());
+        for (float f : packet.ends()) {
+            buf.writeFloat(f);
+        }
+    }
+
+    public static LidarDebugPacket decode(FriendlyByteBuf buf) {
         long lidar = buf.readLong();
-        Vec3 origin = buf.readVec3();
+        Vec3 origin = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
         byte[] kinds = buf.readByteArray();
         float[] ends = new float[kinds.length * 3];
-        for (int i = 0; i < ends.length; i++) ends[i] = buf.readFloat();
+        for (int i = 0; i < ends.length; i++) {
+            ends[i] = buf.readFloat();
+        }
         return new LidarDebugPacket(lidar, origin, ends, kinds);
     }
 
-    private void write(FriendlyByteBuf buf) {
-        buf.writeLong(lidar);
-        buf.writeVec3(origin);
-        buf.writeByteArray(kinds);
-        for (float f : ends) buf.writeFloat(f);
-    }
-
-    public void handle(IPayloadContext context) {
-        context.enqueueWork(() -> LidarDebugRenderer.show(lidar, origin, ends, kinds));
-    }
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static void handle(LidarDebugPacket packet, Supplier<NetworkEvent.Context> ctx) {
+        // The renderer is client-only; guard the class load so a dedicated server never resolves it.
+        DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> dev.propulsionteam.propulsionsimulated.client.LidarDebugRenderer
+                        .show(packet.lidar(), packet.origin(), packet.ends(), packet.kinds()));
     }
 }

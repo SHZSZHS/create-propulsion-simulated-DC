@@ -35,6 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
+import net.minecraft.world.item.Item;
 
 public class LidarPeripheral implements IPeripheral {
     private static final String SCAN_EVENT = "lidar_scan";

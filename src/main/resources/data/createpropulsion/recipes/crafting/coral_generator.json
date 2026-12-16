@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PSP",
+    "TWT",
+    "PSP"
+  ],
+  "key": {
+    "P": { "item": "createpropulsion:platinum_sheet" },
+    "S": { "item": "createpropulsion:cable_relay" },
+    "T": { "item": "create:sturdy_sheet" },
+    "W": { "item": "createpropulsion:platinum_fluid_tank" }
+  },
+  "result": {
+    "item": "createpropulsion:coral_generator",
+    "count": 1
+  }
+}

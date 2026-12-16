@@ -3,17 +3,15 @@ package dev.propulsionteam.propulsionsimulated.client.render.plume;
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import foundry.veil.api.client.render.VeilRenderSystem;
-import foundry.veil.api.client.render.dynamicbuffer.DynamicBufferType;
-import foundry.veil.api.client.render.light.data.PointLightData;
-import foundry.veil.api.client.render.light.renderer.LightRenderHandle;
+import foundry.veil.api.client.render.deferred.light.PointLight;
+import foundry.veil.api.client.render.deferred.light.renderer.LightRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL15C;
 
@@ -22,9 +20,15 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+/**
+ * Dynamic thruster glow.
+ *
+ * <p>1.20.1 runs Veil 1.0.0.296, which only has the older deferred {@code PointLight} +
+ * {@link LightRenderer} API (updated-by-handle lights arrived in Veil 1.0.6). This class therefore
+ * keeps one {@link PointLight} per thruster and mutates it in place instead of using render handles.</p>
+ */
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
 public final class PlumeGlow {
-    private static final ResourceLocation BUFFERS = ResourceLocation.fromNamespaceAndPath(CreatePropulsion.ID, "plume_glow");
     private static final float RADIUS = 10.0f;
     private static final int[] PIXEL_STORE = {3314, 3315, 3316, 32878, 32877, 3312, 3313, 3317};
     private static final Map<BlockPos, Light> LIGHTS = new HashMap<>();
@@ -38,18 +42,19 @@ public final class PlumeGlow {
         if (!ready) return;
         try {
             Light light = LIGHTS.get(pos);
-            if (light == null || !light.handle.isValid()) {
-                PointLightData created = new PointLightData();
-                light = new Light(VeilRenderSystem.renderer().getLightRenderer().addLight(created));
+            if (light == null) {
+                PointLight created = new PointLight();
+                LightRenderer renderer = lightRenderer();
+                if (renderer == null) return;
+                renderer.addLight(created);
+                light = new Light(created);
                 LIGHTS.put(pos.immutable(), light);
             }
-            PointLightData data = light.handle.getLightData();
             float flicker = 1.0f + 0.12f * (float) Math.sin(time * 1.7f + pos.hashCode()) + 0.05f * (float) Math.sin(time * 4.3f);
-            data.setColor(r, g, b);
-            data.setPosition(at.x, at.y, at.z);
-            data.setBrightness(1.5f * power * flicker);
-            data.setRadius(RADIUS * (0.4f + 0.6f * power));
-            light.handle.markDirty();
+            light.pointLight.setColor(r, g, b);
+            light.pointLight.setPosition(at.x, at.y, at.z);
+            light.pointLight.setBrightness(1.5f * power * flicker);
+            light.pointLight.setRadius(RADIUS * (0.4f + 0.6f * power));
             light.seen = gameTime;
         } catch (Throwable t) {
             failed = true;
@@ -58,7 +63,8 @@ public final class PlumeGlow {
     }
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         boolean wanted = mc.level != null && !failed && PropulsionConfig.useVeilLight() && !shaderPackActive();
         if (!wanted) {
@@ -75,10 +81,19 @@ public final class PlumeGlow {
             Light light = it.next();
             if (now - light.seen <= 3L && now >= light.seen) continue;
             try {
-                light.handle.free();
+                LightRenderer renderer = lightRenderer();
+                if (renderer != null) renderer.removeLight(light.pointLight);
             } catch (Throwable ignored) {
             }
             it.remove();
+        }
+    }
+
+    private static LightRenderer lightRenderer() {
+        try {
+            return VeilRenderSystem.renderer().getDeferredRenderer().getLightRenderer();
+        } catch (Throwable t) {
+            return null;
         }
     }
 
@@ -94,8 +109,11 @@ public final class PlumeGlow {
 
     private static void startUp() {
         try {
+            if (lightRenderer() == null) {
+                failed = true;
+                return;
+            }
             createShadowTexture();
-            VeilRenderSystem.renderer().enableBuffers(BUFFERS, DynamicBufferType.ALBEDO, DynamicBufferType.NORMAL);
             ready = true;
         } catch (Throwable t) {
             failed = true;
@@ -103,22 +121,21 @@ public final class PlumeGlow {
     }
 
     private static void shutDown() {
+        LightRenderer renderer = lightRenderer();
         for (Light light : LIGHTS.values()) {
             try {
-                light.handle.free();
+                if (renderer != null) renderer.removeLight(light.pointLight);
             } catch (Throwable ignored) {
             }
         }
         LIGHTS.clear();
-        if (ready) {
-            try {
-                VeilRenderSystem.renderer().disableBuffers(BUFFERS);
-            } catch (Throwable ignored) {
-            }
-        }
         ready = false;
     }
 
+    /**
+     * Veil's shadows live in a 3D texture that must exist before lights are added. The class moved
+     * between Veil versions, so this stays reflective and silently does nothing when absent.
+     */
     private static void createShadowTexture() throws ReflectiveOperationException {
         Class<?> grid;
         try {
@@ -150,11 +167,11 @@ public final class PlumeGlow {
     }
 
     private static final class Light {
-        final LightRenderHandle<PointLightData> handle;
+        final PointLight pointLight;
         long seen;
 
-        Light(LightRenderHandle<PointLightData> handle) {
-            this.handle = handle;
+        Light(PointLight pointLight) {
+            this.pointLight = pointLight;
         }
     }
 }

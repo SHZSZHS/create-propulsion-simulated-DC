@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "STS",
+    "LGL"
+  ],
+  "key": {
+    "C": { "tag": "forge:plates/copper" },
+    "T": { "item": "createpropulsion:thruster" },
+    "S": { "item": "create:sturdy_sheet" },
+    "L": { "item": "create:redstone_link" },
+    "G": { "item": "simulated:gyroscopic_mechanism" }
+  },
+  "result": {
+    "item": "createpropulsion:liquid_vector_thruster",
+    "count": 1
+  }
+}

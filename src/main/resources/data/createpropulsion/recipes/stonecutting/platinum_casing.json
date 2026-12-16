@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "tag": "createpropulsion:platinum_casing"
+  },
+  "result": "createpropulsion:platinum_casing",
+  "count": 1
+}

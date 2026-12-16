@@ -10,14 +10,12 @@
         "BearingContraptionMixin",
         "ComputerCraftMethodSupplierMixin",
         "CreativeModeTabMixin",
-        "FluidShellProjectileMixin",
         "FluidNetworkMixin",
         "RecipeManagerMixin",
         "RedstoneLinkNetworkHandlerMixin",
         "SchematicPlacePacketMixin"
     ],
     "client": [
-        "client.ParticleTrackingAccessor",
         "client.CreativeModeInventoryScreenMixin",
         "client.SimulatedCreativeTabMixin"
     ],

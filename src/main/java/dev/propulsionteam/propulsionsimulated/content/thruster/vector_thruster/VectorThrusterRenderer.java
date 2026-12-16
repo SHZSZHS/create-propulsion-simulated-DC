@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Block;
 
 
 public final class VectorThrusterRenderer {
@@ -63,7 +64,7 @@ public final class VectorThrusterRenderer {
 
         var direction = be.getInterpolatedVectorDirection(partialTick);
         float yawDegrees = (float) Math.toDegrees(Math.atan2(direction.x, direction.z));
-        float pitchDegrees = (float) -Math.toDegrees(Math.asin(Math.clamp(direction.y, -1.0d, 1.0d)));
+        float pitchDegrees = (float) -Math.toDegrees(Math.asin(Mth.clamp(direction.y, -1.0d, 1.0d)));
         if (facing == Direction.UP) {
             yawDegrees = -yawDegrees;
             pitchDegrees = -pitchDegrees;

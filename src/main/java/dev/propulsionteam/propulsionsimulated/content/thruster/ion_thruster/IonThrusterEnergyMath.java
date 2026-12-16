@@ -1,5 +1,7 @@
 package dev.propulsionteam.propulsionsimulated.content.thruster.ion_thruster;
 
+import net.minecraft.util.Mth;
+
 final class IonThrusterEnergyMath {
     private IonThrusterEnergyMath() {
     }
@@ -16,6 +18,6 @@ final class IonThrusterEnergyMath {
         if (requestedDrain <= 0) {
             return 1.0f;
         }
-        return org.joml.Math.clamp(0.0f, 1.0f, (float) consumed / (float) requestedDrain);
+        return Mth.clamp((float) consumed / (float) requestedDrain, 0.0f, 1.0f);
     }
 }

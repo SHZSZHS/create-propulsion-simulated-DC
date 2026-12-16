@@ -24,8 +24,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import net.minecraft.world.item.Item;
 
 public class LidarBlockEntity extends SmartBlockEntity implements MenuProvider {
     public static final int FILTER_SLOTS = 18;
@@ -196,20 +197,20 @@ public class LidarBlockEntity extends SmartBlockEntity implements MenuProvider {
     }
 
     @Override
-    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
+    protected void write(CompoundTag tag, boolean clientPacket) {
+        super.write(tag, clientPacket);
         tag.putInt("Detection", detection);
         tag.putBoolean("Exclude", exclude);
         tag.putBoolean("Binary", binary);
         tag.putBoolean("Inverted", inverted);
         tag.putInt("Range", range);
         tag.putInt("Signal", signal);
-        tag.put("Filter", filter.serializeNBT(registries));
+        tag.put("Filter", filter.serializeNBT());
     }
 
     @Override
-    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(tag, registries, clientPacket);
+    protected void read(CompoundTag tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
         detection = tag.contains("Detection") ? tag.getInt("Detection") & LidarDetection.ALL : LidarDetection.DEFAULTS;
         exclude = tag.getBoolean("Exclude");
         binary = tag.getBoolean("Binary");
@@ -218,7 +219,7 @@ public class LidarBlockEntity extends SmartBlockEntity implements MenuProvider {
         signal = Mth.clamp(tag.getInt("Signal"), 0, 15);
         if (tag.contains("Filter")) {
             ItemStackHandler loaded = new ItemStackHandler(FILTER_SLOTS);
-            loaded.deserializeNBT(registries, tag.getCompound("Filter"));
+            loaded.deserializeNBT(tag.getCompound("Filter"));
             for (int i = 0; i < FILTER_SLOTS; i++)
                 filter.setStackInSlot(i, i < loaded.getSlots() ? loaded.getStackInSlot(i) : ItemStack.EMPTY);
         }

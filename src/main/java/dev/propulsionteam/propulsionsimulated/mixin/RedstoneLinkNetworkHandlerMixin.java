@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 // Wraps setReceivedStrength rather than the range check, which Sable already redirects.
 @Mixin(RedstoneLinkNetworkHandler.class)
 public abstract class RedstoneLinkNetworkHandlerMixin {
-    @WrapOperation(method = "updateNetworkOf", at = @At(value = "INVOKE",
+    @WrapOperation(method = "updateNetworkOf", remap = false, at = @At(value = "INVOKE",
         target = "Lcom/simibubi/create/content/redstone/link/IRedstoneLinkable;setReceivedStrength(I)V"))
     private void propulsion$scopeReceivers(IRedstoneLinkable receiver, int power, Operation<Void> original,
                                            @Local(argsOnly = true) LevelAccessor world) {
@@ -25,7 +25,7 @@ public abstract class RedstoneLinkNetworkHandlerMixin {
     }
 
     // Same, for the actor itself when it is a LinkBehaviour (a separate invokevirtual call site).
-    @WrapOperation(method = "updateNetworkOf", at = @At(value = "INVOKE",
+    @WrapOperation(method = "updateNetworkOf", remap = false, at = @At(value = "INVOKE",
         target = "Lcom/simibubi/create/content/redstone/link/LinkBehaviour;setReceivedStrength(I)V"))
     private void propulsion$scopeActor(LinkBehaviour receiver, int power, Operation<Void> original,
                                        @Local(argsOnly = true) LevelAccessor world) {

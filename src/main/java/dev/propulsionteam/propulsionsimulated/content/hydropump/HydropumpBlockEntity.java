@@ -15,10 +15,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraftforge.energy.EnergyStorage;
+import net.minecraftforge.energy.IEnergyStorage;
 
 import java.util.List;
+import net.minecraft.util.Mth;
 
 public class HydropumpBlockEntity extends PumpBlockEntity {
     public AbstractComputerBehaviour computerBehaviour;
@@ -71,12 +72,12 @@ public class HydropumpBlockEntity extends PumpBlockEntity {
     }
 
     public void setPumpingSpeed(int speed) {
-        pumpingSpeed.setValue(Math.clamp(speed, 1, HydropumpSpeedBehaviour.maxSpeed()));
+        pumpingSpeed.setValue(Mth.clamp(speed, 1, HydropumpSpeedBehaviour.maxSpeed()));
     }
 
     public int getPumpingSpeed() {
         int max = HydropumpSpeedBehaviour.maxSpeed();
-        return pumpingSpeed == null ? max : Math.clamp(pumpingSpeed.getValue(), 1, max);
+        return pumpingSpeed == null ? max : Mth.clamp(pumpingSpeed.getValue(), 1, max);
     }
 
     private int getEnergyCost() {
@@ -172,22 +173,25 @@ public class HydropumpBlockEntity extends PumpBlockEntity {
     }
 
     @Override
-    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
+    protected void write(CompoundTag tag, boolean clientPacket) {
+        super.write(tag, clientPacket);
         removeKineticData(tag);
-        tag.put("Energy", energy.serializeNBT(registries));
+        tag.put("Energy", energy.serializeNBT());
         tag.putLong("EnergyCredit", energyCredit);
     }
 
     @Override
-    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+    protected void read(CompoundTag tag, boolean clientPacket) {
         tag = tag.copy();
         removeKineticData(tag);
-        super.read(tag, registries, clientPacket);
+        super.read(tag, clientPacket);
         if (tag.contains("Energy")) {
-            energy.deserializeNBT(registries, tag.get("Energy"));
+            // Forge 的 EnergyStorage#serializeNBT 写的是 IntTag（不是 CompoundTag），
+            // 因此必须把原始 Tag 直接交给 deserializeNBT；用 getCompound 会得到空 compound，
+            // 触发 "Can not deserialize to an instance that isn't the default implementation"。
+            energy.deserializeNBT(tag.get("Energy"));
             energy.updateCapacity();
         }
-        energyCredit = Math.clamp(tag.getLong("EnergyCredit"), 0L, getPumpingSpeed() - 1L);
+        energyCredit = Math.max(0L, Math.min(tag.getLong("EnergyCredit"), getPumpingSpeed() - 1L));
     }
 }

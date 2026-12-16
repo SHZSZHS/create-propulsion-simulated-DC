@@ -1,11 +1,12 @@
 package dev.propulsionteam.propulsionsimulated.compat.computercraft;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.level.block.Block;
 
 public final class ComputerCraftConfig {
     private static final String PACKAGE_PREFIX = "dev.propulsionteam.propulsionsimulated.compat.computercraft.";
@@ -64,13 +65,13 @@ public final class ComputerCraftConfig {
             peripheral("redstone_transmission", "RedstoneTransmissionPeripheral", List.of(
                     "getTransmissionMode", "setTransmissionMode", "getShiftLevel", "setShiftLevel")));
 
-    private record Toggles(ModConfigSpec.BooleanValue enabled, Map<String, ModConfigSpec.BooleanValue> methods) {}
+    private record Toggles(ForgeConfigSpec.BooleanValue enabled, Map<String, ForgeConfigSpec.BooleanValue> methods) {}
 
     private static final Map<String, Toggles> TOGGLES = new LinkedHashMap<>();
 
     private ComputerCraftConfig() {}
 
-    public static void define(ModConfigSpec.Builder builder) {
+    public static void define(ForgeConfigSpec.Builder builder) {
         builder.comment(
                         "CC:Tweaked integration. Disabled APIs and methods are hidden from Lua.",
                         "Reboot computers (and reload the world for disabled peripherals) after changing these.")
@@ -82,15 +83,15 @@ public final class ComputerCraftConfig {
         builder.pop();
     }
 
-    private static void defineSection(ModConfigSpec.Builder builder, boolean api, String section, String comment) {
+    private static void defineSection(ForgeConfigSpec.Builder builder, boolean api, String section, String comment) {
         builder.comment(comment).push(section);
         for (Group group : GROUPS) {
             if (group.api() != api) continue;
             builder.push(group.name());
-            ModConfigSpec.BooleanValue enabled = builder
+            ForgeConfigSpec.BooleanValue enabled = builder
                     .comment("Enable the " + group.name() + (api ? " API." : " peripheral."))
                     .define("enabled", true);
-            Map<String, ModConfigSpec.BooleanValue> methods = new LinkedHashMap<>();
+            Map<String, ForgeConfigSpec.BooleanValue> methods = new LinkedHashMap<>();
             builder.push("methods");
             for (String method : group.methods()) {
                 methods.put(method, builder.define(method, true));
@@ -110,11 +111,11 @@ public final class ComputerCraftConfig {
     public static boolean isMethodEnabled(Class<?> type, String method) {
         Toggles toggles = TOGGLES.get(type.getName());
         if (toggles == null) return true;
-        ModConfigSpec.BooleanValue value = toggles.methods().get(method);
+        ForgeConfigSpec.BooleanValue value = toggles.methods().get(method);
         return value == null || get(value);
     }
 
-    private static boolean get(ModConfigSpec.BooleanValue value) {
+    private static boolean get(ForgeConfigSpec.BooleanValue value) {
         try {
             return value.get();
         } catch (IllegalStateException ignored) {

@@ -196,6 +196,7 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
         this.emptyBlocks = PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
     }
 
+    // 2.1: creative thrusters are never obstructed, so they always report a full clearance.
     @Override
     protected float calculateObstructionEffect() {
         return 1.0f;
@@ -257,15 +258,15 @@ public class CreativeVectorThrusterBlockEntity extends VectorThrusterBlockEntity
     }
 
     @Override
-    protected void write(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(compound, registries, clientPacket);
+    protected void write(CompoundTag compound, boolean clientPacket) {
+        super.write(compound, clientPacket);
         compound.putInt("plumeType", plumeType.ordinal());
         compound.putFloat("PeripheralThrustOutput", peripheralThrustOutput);
     }
 
     @Override
-    protected void read(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(compound, registries, clientPacket);
+    protected void read(CompoundTag compound, boolean clientPacket) {
+        super.read(compound, clientPacket);
         emptyBlocks = getEmptyBlocks();
         if (compound.contains("plumeType")) {
             int idx = compound.getInt("plumeType");

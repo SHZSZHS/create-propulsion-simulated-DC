@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "PRP",
+    "ISI"
+  ],
+  "key": {
+    "I": {
+      "item": "create:industrial_iron_block"
+    },
+    "S": {
+      "item": "createpropulsion:platinum_sheet"
+    },
+    "P": {
+      "item": "createpropulsion:platinum_pipe"
+    },
+    "R": {
+      "item": "create:propeller"
+    }
+  },
+  "result": {
+    "item": "createpropulsion:hydropump"
+  }
+}

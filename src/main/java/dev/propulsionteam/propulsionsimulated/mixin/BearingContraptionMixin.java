@@ -12,11 +12,13 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import org.apache.commons.lang3.tuple.Pair;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import net.minecraft.world.level.block.Block;
 
 @Mixin(BearingContraption.class)
 public class BearingContraptionMixin {
     @ModifyExpressionValue(
         method = "addBlock",
+        remap = false,
         at = @At(
             value = "INVOKE",
             target = "Lcom/simibubi/create/AllTags$AllBlockTags;matches(Lnet/minecraft/world/level/block/state/BlockState;)Z"

@@ -115,7 +115,7 @@ public class PlumeParticle extends ThrusterParticle {
             var atlas = (TextureAtlas) Minecraft.getInstance().getTextureManager().getTexture(PARTICLES_ATLAS);
             this.grayscaleSprites = new TextureAtlasSprite[PLUME_SPRITE_COUNT];
             for (int i = 0; i < PLUME_SPRITE_COUNT; i++) {
-                this.grayscaleSprites[i] = atlas.getSprite(ResourceLocation.fromNamespaceAndPath(
+                this.grayscaleSprites[i] = atlas.getSprite(new ResourceLocation(
                         "createpropulsion", "plume/plume" + (i + 1) + "_grayscale"));
             }
         }

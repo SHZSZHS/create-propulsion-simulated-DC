@@ -1,0 +1,11 @@
+{
+  "forge:conditions": [
+    {
+      "type": "createpropulsion:worldgen_enabled"
+    }
+  ],
+  "type": "forge:add_features",
+  "biomes": "#c:is_overworld",
+  "features": "createpropulsion:ore_platinum_medium",
+  "step": "underground_ores"
+}

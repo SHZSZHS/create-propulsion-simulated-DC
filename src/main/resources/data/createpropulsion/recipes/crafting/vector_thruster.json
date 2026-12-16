@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P P",
+    "SIS",
+    "LGL"
+  ],
+  "key": {
+    "P": { "item": "createpropulsion:platinum_sheet" },
+    "I": { "item": "createpropulsion:ion_thruster" },
+    "S": { "item": "create:sturdy_sheet" },
+    "L": { "item": "create:redstone_link" },
+    "G": { "item": "simulated:gyroscopic_mechanism" }
+  },
+  "result": {
+    "item": "createpropulsion:vector_thruster",
+    "count": 1
+  }
+}

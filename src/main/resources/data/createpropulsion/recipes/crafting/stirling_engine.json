@@ -1,0 +1,28 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "ISI",
+        "AGA",
+        "CCC"
+    ],
+    "key": {
+        "I": {
+            "tag": "forge:plates/iron"
+        },
+        "C": {
+            "tag": "forge:plates/copper"
+        },
+        "G": {
+            "item": "create:precision_mechanism"
+        },
+        "S": {
+            "item": "create:shaft"
+        },
+        "A": {
+            "item": "create:andesite_alloy"
+        }
+    },
+    "result": {
+        "item": "createpropulsion:stirling_engine"
+    }
+}

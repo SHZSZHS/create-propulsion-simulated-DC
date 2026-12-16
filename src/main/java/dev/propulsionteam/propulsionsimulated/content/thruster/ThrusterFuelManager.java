@@ -14,8 +14,8 @@ import javax.annotation.Nullable;
 
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
-import dev.propulsionteam.propulsionsimulated.utility.SafeFluidConversion;
 import dev.propulsionteam.propulsionsimulated.network.PropulsionPackets;
+import dev.propulsionteam.propulsionsimulated.utility.SafeFluidConversion;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -30,10 +30,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 import dev.propulsionteam.propulsionsimulated.network.SyncThrusterFuelsPacket;
+import net.minecraftforge.fml.common.Mod;
 
 public class ThrusterFuelManager extends SimpleJsonResourceReloadListener {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -62,6 +63,7 @@ public class ThrusterFuelManager extends SimpleJsonResourceReloadListener {
         return merged;
     }
 
+    /** 2.1: lava is optional fuel, controlled by {@code fuels.lava.enabled}. */
     private static boolean isLavaDisabled() {
         return ServerLifecycleHooks.getCurrentServer() != null && !PropulsionConfig.isLavaFuelEnabled();
     }

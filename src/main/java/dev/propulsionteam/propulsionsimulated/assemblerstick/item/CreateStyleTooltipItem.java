@@ -6,8 +6,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
-import java.util.ArrayList;
+import javax.annotation.Nullable;
 import java.util.List;
 
 public class CreateStyleTooltipItem extends Item {
@@ -18,7 +19,7 @@ public class CreateStyleTooltipItem extends Item {
     @Override
     public void appendHoverText(
             final ItemStack stack,
-            final TooltipContext context,
+            @Nullable final Level context,
             final List<Component> tooltipComponents,
             final TooltipFlag tooltipFlag
     ) {
@@ -27,10 +28,6 @@ public class CreateStyleTooltipItem extends Item {
         if (description == null) {
             return;
         }
-        final List<Component> lines = new ArrayList<>(description.getCurrentLines());
-        if (description.getCurrentLines() == description.linesOnShift()) {
-            lines.add(Component.empty());
-        }
-        tooltipComponents.addAll(Math.min(1, tooltipComponents.size()), lines);
+        tooltipComponents.addAll(Math.min(1, tooltipComponents.size()), description.getCurrentLines());
     }
 }

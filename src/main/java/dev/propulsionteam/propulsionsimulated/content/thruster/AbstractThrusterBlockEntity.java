@@ -8,7 +8,6 @@ import com.simibubi.create.foundation.utility.CreateLang;
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.compat.PropulsionCompatibility;
 import dev.propulsionteam.propulsionsimulated.compat.computercraft.ComputerBehaviour;
-import dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.VectorRedstoneLinkBehaviour;
 import dev.propulsionteam.propulsionsimulated.particles.plume.PlumeParticleData;
 import dev.propulsionteam.propulsionsimulated.particles.ParticleScale;
 import dev.propulsionteam.propulsionsimulated.particles.ion.IonParticleData;
@@ -17,10 +16,6 @@ import dev.propulsionteam.propulsionsimulated.utility.GoggleUtils;
 import dev.propulsionteam.propulsionsimulated.utility.math.MathUtility;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.block.BlockSubLevelAssemblyListener;
-import net.minecraft.world.Clearable;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.core.registries.BuiltInRegistries;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
@@ -46,16 +41,18 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import org.joml.Math;
 import org.joml.Vector3d;
 
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.util.Mth;
+import net.minecraftforge.common.capabilities.Capability;
 
 public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
-    implements IHaveGoggleInformation, dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor, BlockSubLevelAssemblyListener, Clearable {
-    // ThrusterData thrust is stored in pN-like units where `thrustUnitsPerPn` units == 1 displayed kN.
+    implements IHaveGoggleInformation, dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor, BlockSubLevelAssemblyListener {
+    // ThrusterData thrust is stored in pN-like units where `thrustUnitsPerKn` units == 1 displayed kN.
     // Sable impulse conversion must use the same basis so display/diagram and applied force match.
     protected static final double PARTICLE_BROADCAST_RANGE_BLOCKS = 150.0d;
     //Constants
@@ -67,7 +64,6 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
     /** Matches {@link PropulsionConfig} thruster particle multiplier defineInRange max (0–32). */
     protected static final double PARTICLE_MULTIPLIER_CAP = 32.0d;
     protected static final double OBSTRUCTION_RAY_START_EPSILON = 0.05d;
-    private static final double PARTICLE_BROADCAST_PREFILTER_MARGIN_BLOCKS = 8.0d;
     
     protected static final float LOWEST_POWER_THRESHOLD = 5.0f / 15.0f;
 
@@ -86,6 +82,9 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
     private Vec3 previousParticleExhaustWorld;
     private Vec3 previousParticleNozzleVelocity = Vec3.ZERO;
     private double particleEmissionCarry;
+    private float adaptiveTrailCoverage;
+    private boolean adaptiveTrailActive;
+    private int adaptiveTrailQuietTicks;
 
     //Ticking
     private int currentTick = 0;
@@ -97,7 +96,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
 
     protected double getParticleBroadcastRange() { return PARTICLE_BROADCAST_RANGE_BLOCKS; }
     protected float getParticleVelocity() { return PARTICLE_VELOCITY; }
-    protected double getThrustUnitsPerPn() { return PropulsionConfig.getThrustUnitsPerPnOrDefault(); }
+    protected double getThrustUnitsPerKn() { return PropulsionConfig.getThrustUnitsPerKnOrDefault(); }
 
     protected double getParticleCountMultiplier() {
         return 1.0;
@@ -112,7 +111,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         int multiblockWidth = Math.max(1, width);
         double multiblockVelocityScale = 1.0d + 0.30d * (multiblockWidth - 1);
         return getParticleVelocity() * Math.max(getEffectiveThrottle(), MathUtility.epsilon)
-                * org.joml.Math.clamp(0.0d, PARTICLE_MULTIPLIER_CAP, getParticleVelocityMultiplier())
+                * Mth.clamp(0.0d, PARTICLE_MULTIPLIER_CAP, getParticleVelocityMultiplier())
                 * multiblockVelocityScale * 0.144d * getParticleSubLevelScale();
     }
 
@@ -132,10 +131,10 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
 
     protected ControlMode controlMode = ControlMode.NORMAL;
     protected int redstoneInput = 0;
-    protected float digitalInput = 0.0f;
     protected int neighborPower = 0;
     protected int activationLinkPower = 0;
-    protected VectorRedstoneLinkBehaviour activationLink;
+    protected dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.VectorRedstoneLinkBehaviour activationLink;
+    protected float digitalInput = 0.0f;
 
     public AbstractThrusterBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
         super(typeIn, pos, state);
@@ -172,7 +171,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
     }
 
     public void setDigitalInput(float power) {
-        float clamped = org.joml.Math.clamp(0.0f, 1.0f, power);
+        float clamped = Mth.clamp(0.0f, 1.0f, power);
         if (Float.compare(digitalInput, clamped) != 0) {
             digitalInput = clamped;
             if (controlMode == ControlMode.PERIPHERAL) {
@@ -212,24 +211,6 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
             }
         }
         behaviours.add(new ThrusterDamager(this));
-        addActivationLink(behaviours);
-    }
-
-    protected void addActivationLink(List<BlockEntityBehaviour> behaviours) {
-        activationLink = VectorRedstoneLinkBehaviour.receiver(this, VectorRedstoneLinkBehaviour.ACTIVATION_TYPE, "Activation",
-                power -> {
-                    activationLinkPower = power;
-                    onActivationLinkPower();
-                });
-        behaviours.add(activationLink);
-    }
-
-    protected void onActivationLinkPower() {
-        setRedstoneInput(java.lang.Math.max(neighborPower, activationLinkPower));
-    }
-
-    public VectorRedstoneLinkBehaviour getActivationLink() {
-        return activationLink;
     }
 
     @Override
@@ -398,6 +379,24 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         return false;
     }
 
+    /**
+     * Refreshes this block entity's capability instances after a <em>runtime</em> topology change
+     * (multiblock assembly / disassembly, NBT load), so that neighbours drop any handler they cached.
+     *
+     * <p>1.21.1 (NeoForge) made {@code invalidateCapabilities()} a cache drop only: the next
+     * {@code getCapability} re-gathers the providers. 1.20.1 Forge's {@code invalidateCaps()} instead
+     * flips a permanent switch in {@code CapabilityProvider}: it sets {@code valid = false} and every
+     * later {@code getCapability} returns {@code LazyOptional.empty()} until {@code reviveCaps()} runs.
+     * Calling it alone therefore silently deleted the thruster's fluid/item capabilities for the rest of
+     * the block entity's life - which is why a merged thruster no longer accepted a Create fluid pipe
+     * (the pipe asks {@code getCapability(FLUID_HANDLER, side)} and got nothing). Invalidate + revive
+     * keeps the intended "drop the cached handler" semantics without bricking the provider.
+     */
+    protected void refreshCapabilities() {
+        invalidateCaps();
+        reviveCaps();
+    }
+
     public boolean isMultiblock() {
         return width > 1;
     }
@@ -432,7 +431,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
     }
 
     public float getStartupProgress() {
-        return org.joml.Math.clamp(0.0f, 1.0f, (float) startupTicks / (float) STARTUP_DURATION_TICKS);
+        return Mth.clamp(0.0f, 1.0f, (float) startupTicks / (float) STARTUP_DURATION_TICKS);
     }
 
     public boolean isStartingUp() {
@@ -502,6 +501,14 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         return getPower() > MathUtility.epsilon;
     }
 
+    public float getObstructionEfficiency() {
+
+        return calculateObstructionEffect();
+
+    }
+
+
+
     protected float calculateObstructionEffect() {
         return (float) emptyBlocks / (float) PropulsionConfig.OBSTRUCTION_SCAN_LENGTH.get();
     }
@@ -532,14 +539,6 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
 
     public float getThrottle() {
         return getPower();
-    }
-
-    public double getMaxThrustPn() {
-        return getBaseThrust() * getThrustUnitsPerPn();
-    }
-
-    public float getObstructionEfficiency() {
-        return calculateObstructionEffect();
     }
 
     public Vector3d getThrustDirectionLocal() {
@@ -661,7 +660,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
                 rayEnd,
                 ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,
-                net.minecraft.world.phys.shapes.CollisionContext.empty()
+                (net.minecraft.world.entity.Entity) null
             ) {
                 @Override
                 public VoxelShape getBlockShape(BlockState state, BlockGetter blockGetter, BlockPos pos) {
@@ -679,7 +678,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
                 firstHitDistance = Math.min(scanLength, rayStart.distanceTo(hitResult.getLocation()));
             }
             int emptyBlocksEstimate = hit
-                ? Math.clamp((int) java.lang.Math.floor(firstHitDistance), 0, scanLength)
+                ? Mth.clamp((int) java.lang.Math.floor(firstHitDistance), 0, scanLength)
                 : scanLength;
             return new ObstructionRaySample(firstHitDistance, emptyBlocksEstimate);
         }
@@ -697,7 +696,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
             rayEnd,
             ClipContext.Block.COLLIDER,
             ClipContext.Fluid.NONE,
-            net.minecraft.world.phys.shapes.CollisionContext.empty()
+            (net.minecraft.world.entity.Entity) null
         );
         BlockHitResult hitResult = worldRay.level().clip(clipContext);
 
@@ -709,7 +708,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         }
 
         int emptyBlocksEstimate = hit
-            ? Math.clamp((int) java.lang.Math.floor(firstHitDistance), 0, scanLength)
+            ? Mth.clamp((int) java.lang.Math.floor(firstHitDistance), 0, scanLength)
             : scanLength;
         return new ObstructionRaySample(firstHitDistance, emptyBlocksEstimate);
     }
@@ -719,6 +718,33 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         setRedstoneInput(java.lang.Math.max(power, activationLinkPower));
     }
 
+    /** Activation Link: a wireless redstone frequency that can also fire the thruster. */
+    protected void addActivationLink(java.util.List<BlockEntityBehaviour> behaviours) {
+        activationLink = dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.VectorRedstoneLinkBehaviour
+                .receiver(this,
+                        dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.VectorRedstoneLinkBehaviour.ACTIVATION_TYPE,
+                        "Activation",
+                        power -> {
+                            activationLinkPower = power;
+                            onActivationLinkPower();
+                        });
+        behaviours.add(activationLink);
+    }
+
+    protected void onActivationLinkPower() {
+        setRedstoneInput(java.lang.Math.max(neighborPower, activationLinkPower));
+    }
+
+    public dev.propulsionteam.propulsionsimulated.content.thruster.vector_thruster.VectorRedstoneLinkBehaviour getActivationLink() {
+        return activationLink;
+    }
+
+    protected double getThrustUnitsPerPn() { return PropulsionConfig.getThrustUnitsPerPnOrDefault(); }
+
+    public double getMaxThrustPn() {
+        return getBaseThrust() * getThrustUnitsPerPn();
+    }
+
     public boolean tryConsumeFuelBucket(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.item.ItemStack heldStack) {
         return false;
     }
@@ -726,7 +752,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
     public int getFuelAmountMb() { return 0; }
     public int getFuelCapacityMb() { return 0; }
     public boolean validFluid() { return false; }
-    public net.neoforged.neoforge.fluids.FluidStack fluidStack() { return net.neoforged.neoforge.fluids.FluidStack.EMPTY; }
+    public net.minecraftforge.fluids.FluidStack fluidStack() { return net.minecraftforge.fluids.FluidStack.EMPTY; }
 
     public boolean isActive() {
         return (isPowered() && isWorking()) || isFadingOut();
@@ -751,26 +777,8 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
             return;
         }
 
-        Vector3d adjustedImpulse = new Vector3d(sample.impulseLocal()).div(getThrustUnitsPerPn());
+        Vector3d adjustedImpulse = new Vector3d(sample.impulseLocal()).div(getThrustUnitsPerKn());
         SimulatedThrustAdapter.applyImpulseAtPoint(subLevel, sample.pointLocal(), adjustedImpulse, this);
-    }
-
-    @Override
-    public void clearContent() {
-        getBehaviour(SoundMufflerBehaviour.TYPE).clearContent();
-        getBehaviour(PropulsionCoreBehaviour.TYPE).clearContent();
-        // Assign the field directly: setDyeId would forward to a multiblock controller.
-        dyeId = null;
-    }
-
-    @Override
-    public void destroy() {
-        super.destroy();
-        // Only this block's own field: a multiblock's dye stays with its controller until that is broken.
-        if (level == null || level.isClientSide || dyeId == null) return;
-        ItemStack dye = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(dyeId)));
-        dyeId = null;
-        Block.popResource(level, worldPosition, dye);
     }
 
     @Override
@@ -780,8 +788,11 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         previousParticleExhaustWorld = null;
         previousParticleNozzleVelocity = Vec3.ZERO;
         particleEmissionCarry = 0.0d;
+        adaptiveTrailCoverage = 0.0f;
+        adaptiveTrailActive = false;
+        adaptiveTrailQuietTicks = 0;
         if (newLevel != null) {
-            setRedstonePower(newLevel.getBestNeighborSignal(newPos));
+            setRedstoneInput(newLevel.getBestNeighborSignal(newPos));
             calculateObstruction(newLevel, newPos, state.getValue(AbstractThrusterBlock.FACING));
             dirtyThrust();
         }
@@ -816,6 +827,13 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         Vec3 oldExhaustDirection = previousParticleExhaustWorld;
         Vec3 oldNozzleVelocity = previousParticleNozzleVelocity;
 
+        double angleChange = oldExhaustDirection == null ? 0.0d
+                : PlumeTrailMath.angleDegrees(oldExhaustDirection, worldExhaustDirection);
+        double reconstructedGap = oldNozzlePosition == null ? 0.0d
+                : worldNozzlePosition.distanceTo(oldNozzlePosition.add(oldNozzleVelocity));
+        double subLevelScale = getParticleSubLevelScale();
+        updateAdaptiveTrailCoverage(angleChange, reconstructedGap / subLevelScale);
+
         previousParticleNozzleWorld = worldNozzlePosition;
         previousParticleExhaustWorld = worldExhaustDirection;
         previousParticleNozzleVelocity = nozzleVelocity;
@@ -827,30 +845,9 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         float power = getEffectiveThrottle();
         if (power <= MathUtility.epsilon) return;
 
-        List<ServerPlayer> particleViewers = null;
-        double maxDistSq = 0.0d;
-        if (level instanceof ServerLevel serverLevel) {
-            double broadcastRange = getParticleBroadcastRange();
-            maxDistSq = broadcastRange * broadcastRange;
-            double prefilterRange = broadcastRange + PARTICLE_BROADCAST_PREFILTER_MARGIN_BLOCKS;
-            double prefilterDistSq = prefilterRange * prefilterRange;
-            for (ServerPlayer player : serverLevel.players()) {
-                if (!PlumeViewerPreferences.wantsParticles(player)) {
-                    continue;
-                }
-                if (player.distanceToSqr(worldNozzlePosition.x, worldNozzlePosition.y, worldNozzlePosition.z) > prefilterDistSq) {
-                    continue;
-                }
-                if (particleViewers == null) particleViewers = new java.util.ArrayList<>();
-                particleViewers.add(player);
-            }
-            if (particleViewers == null) return;
-        }
-
-        double subLevelScale = getParticleSubLevelScale();
-        double particleCountMultiplier = org.joml.Math.clamp(0.0d, PARTICLE_MULTIPLIER_CAP, getParticleCountMultiplier());
+        double particleCountMultiplier = Mth.clamp(0.0d, PARTICLE_MULTIPLIER_CAP, getParticleCountMultiplier());
         if (particleCountMultiplier <= 0) return;
-        double particleVelocityMultiplier = org.joml.Math.clamp(0.0d, PARTICLE_MULTIPLIER_CAP, getParticleVelocityMultiplier());
+        double particleVelocityMultiplier = Mth.clamp(0.0d, PARTICLE_MULTIPLIER_CAP, getParticleVelocityMultiplier());
         int multiblockWidth = Math.max(1, width);
         double multiblockVelocityScale = 1.0d + 0.30d * (multiblockWidth - 1);
 
@@ -865,7 +862,7 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         double startupDensityScale = startupDensityScale(baseParticleData);
         double density = speedPerTick / TARGET_PARTICLE_SPACING_BLOCKS
                 * particleCountMultiplier * multiblockWidth * startupDensityScale;
-        int particleCap = Math.max(0, PropulsionConfig.getClientParticlesPerTickOrDefault());
+        int particleCap = Math.max(0, PropulsionConfig.CLIENT_PARTICLES_PER_TICK.get());
         PlumeTrailMath.EmissionBudget emissionBudget = PlumeTrailMath.emissionBudget(
                 density, particleEmissionCarry, particleCap);
         int particlesToSpawn = emissionBudget.count();
@@ -914,7 +911,11 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
             double spawnZ = spawnPosition.z;
 
             if (level instanceof ServerLevel serverLevel) {
-                for (ServerPlayer player : particleViewers) {
+                double maxDistSq = getParticleBroadcastRange() * getParticleBroadcastRange();
+                for (ServerPlayer player : serverLevel.players()) {
+                    if (!PlumeViewerPreferences.wantsParticles(player)) {
+                        continue;
+                    }
                     if (player.distanceToSqr(broadcastPosition.x, broadcastPosition.y, broadcastPosition.z) > maxDistSq) {
                         continue;
                     }
@@ -988,6 +989,21 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         return fallback;
     }
 
+    private void updateAdaptiveTrailCoverage(double angleChange, double reconstructedGap) {
+        float target = PlumeTrailMath.activationTarget(angleChange, reconstructedGap, adaptiveTrailActive);
+        if (target > 0.0f) {
+            adaptiveTrailActive = true;
+            adaptiveTrailQuietTicks = 0;
+        } else if (adaptiveTrailActive && ++adaptiveTrailQuietTicks >= 4) {
+            adaptiveTrailActive = false;
+            adaptiveTrailQuietTicks = 0;
+        }
+        float resolvedTarget = adaptiveTrailActive ? Math.max(target, 0.35f) : 0.0f;
+        float blend = resolvedTarget > adaptiveTrailCoverage ? 0.34f : 0.15f;
+        adaptiveTrailCoverage += (resolvedTarget - adaptiveTrailCoverage) * blend;
+        if (adaptiveTrailCoverage < 0.01f && !adaptiveTrailActive) adaptiveTrailCoverage = 0.0f;
+    }
+
     private static double startupDensityScale(ParticleOptions particle) {
         if (particle instanceof PlumeParticleData plume && plume.startupProgress() != null) {
             return org.joml.Math.lerp(plume.startupProgress(), 2.8d, 1.0d);
@@ -1010,6 +1026,10 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        boolean wasThrustDirty = isThrustDirty;
+        calculateObstruction(getLevel(), worldPosition, getBlockState().getValue(AbstractThrusterBlock.FACING));
+        isThrustDirty = wasThrustDirty;
+
         MutableComponent title = Component.translatable("createpropulsion.gui.goggles.title.thruster_stats").copy();
         if (width > 1) {
             title.append(Component.literal(" (" + width + "x" + width + "x" + width + ")").withStyle(ChatFormatting.GRAY));
@@ -1048,23 +1068,15 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
         CreateLang.builder()
             .add(Component.literal("  "))
             .add(Component.translatable("createpropulsion.tooltip.thrust1").withStyle(ChatFormatting.GRAY))
-            .add(Component.literal(String.format(Locale.ROOT, "%.2f", this.getDisplayedThrustPnForTooltip() / getThrustUnitsPerPn())).withStyle(ChatFormatting.AQUA))
+            .add(Component.literal(String.format(Locale.ROOT, "%.2f", this.getDisplayedThrustPnForTooltip() / getThrustUnitsPerKn())).withStyle(ChatFormatting.AQUA))
             .add(Component.literal(" pN").withStyle(ChatFormatting.GRAY))
             .forGoggles(tooltip);
     }
 
 
     @Override
-    public void writeSafe(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries) {
-        super.writeSafe(compound, registries);
-        if (dyeId != null) {
-            compound.putString("DyeId", dyeId);
-        }
-    }
-
-    @Override
-    protected void write(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
-        super.write(compound, registries, clientPacket);
+    protected void write(CompoundTag compound, boolean clientPacket) {
+        super.write(compound, clientPacket);
         compound.putInt("emptyBlocks", emptyBlocks);
         compound.putInt("currentTick", currentTick);
         compound.putInt("StartupTicks", startupTicks);
@@ -1084,13 +1096,13 @@ public abstract class AbstractThrusterBlockEntity extends SmartBlockEntity
     }
 
     @Override
-    protected void read(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(compound, registries, clientPacket);
+    protected void read(CompoundTag compound, boolean clientPacket) {
+        super.read(compound, clientPacket);
         emptyBlocks = compound.getInt("emptyBlocks");
         currentTick = compound.getInt("currentTick");
-        startupTicks = Math.clamp(compound.getInt("StartupTicks"), 0, STARTUP_DURATION_TICKS);
+        startupTicks = Mth.clamp(compound.getInt("StartupTicks"), 0, STARTUP_DURATION_TICKS);
         wasOperational = compound.getBoolean("StartupOperational");
-        fadePower = org.joml.Math.clamp(0.0f, 1.0f, compound.getFloat("StartupFadePower"));
+        fadePower = Mth.clamp(0.0f, 1.0f, compound.getFloat("StartupFadePower"));
         lastThrustUpdateGameTime = -1L;
 
         redstoneInput = compound.getInt("RedstoneInput");

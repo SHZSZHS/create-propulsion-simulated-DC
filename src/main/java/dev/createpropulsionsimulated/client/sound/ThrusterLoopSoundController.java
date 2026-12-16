@@ -15,10 +15,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /** Coordinates startup, loop, and shutdown audio for every client-side thruster. */
-@EventBusSubscriber(modid = "createpropulsion", value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = "createpropulsion", value = Dist.CLIENT)
 public final class ThrusterLoopSoundController {
     private static final int TRANSITION_TICKS = 10;
     private static final int CROSSFADE_TICKS = 2;

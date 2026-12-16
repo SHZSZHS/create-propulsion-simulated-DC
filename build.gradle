@@ -1,256 +1,221 @@
 plugins {
-    id 'eclipse'
-    id 'idea'
-    id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.140'
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.107'
 }
 
-version = mod_version
-group = mod_group_id
+group = project.findProperty('group') ?: 'dev.propulsionteam.propulsionsimulated'
+version = project.findProperty('mod_version') ?: '0.0.1-1201-forge'
 
-base {
-    archivesName = mod_id
+base { archivesName = 'create-propulsion-simulated-forge-1.20.1' }
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
-println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
-neoForge {
-    version = neoforge_version
-    parchment {
-        minecraftVersion = parchment_minecraft
-        mappingsVersion = parchment_version
+sourceSets.main.resources.srcDir 'src/generated/resources'
+
+repositories {
+    // Artifacts that only exist on maven.neoforged.net (unreachable from this network),
+    // vendored into the repository so the build works offline.
+    maven {
+        name = 'LocalOfflineMaven'
+        url = uri(rootProject.file('libs/offline-maven'))
+    }
+
+    mavenCentral()
+
+    // maven.neoforged.net is unreachable on this network; BMCLAPI mirrors the metadata artifacts.
+    maven {
+        name = 'NeoForgedMirror'
+        url = uri('https://bmclapi2.bangbang93.com/maven/')
+        content {
+            includeGroup('de.oceanlabs.mcp')
+            includeGroupByRegex('net\\.neoforged.*')
+        }
+    }
+
+    maven {
+        name = 'Forge'
+        url = uri('https://maven.minecraftforge.net')
+        content {
+            includeGroup('net.minecraftforge')
+            includeGroup('cpw.mods')
+            includeGroup('net.minecraft')
+        }
+    }
+
+    maven {
+        name = 'BlameJared'
+        url = uri('https://maven.blamejared.com/')
+        content {
+            includeGroup('foundry.veil')
+        }
+    }
+
+    flatDir {
+        dirs rootProject.file('libs')
+    }
+
+    // Same local jars, published as a maven layout so ModDevGradle remaps them to named mappings.
+    maven {
+        name = 'LocalLibsMaven'
+        url = uri(rootProject.file('libs/maven'))
+    }
+
+    maven {
+        name = 'RyanHCode'
+        url = uri('https://maven.ryanhcode.dev/releases')
+        content {
+            includeGroupByRegex('dev\\.ryanhcode.*')
+        }
+    }
+
+    maven {
+        name = 'SquidDev'
+        url = uri('https://maven.squiddev.cc')
+        content {
+            includeGroup('cc.tweaked')
+        }
+    }
+}
+
+// The user-level init script (~/.gradle/init.d/neoforged-mirror.gradle) rewrites every
+// maven.neoforged.net repository to BMCLAPI - including the one ModDevGradle registers itself.
+// BMCLAPI is unreliable here (it answers with redirects to hosts whose TLS chain cannot be
+// verified, or with 403/504), and its repository has no content filter, so it would also try to
+// answer for Forge / Maven Central coordinates. Instead, every NeoForged-backed repository is
+// pointed at the vendored maven layout in libs/offline-maven (mcp_config, neoform-runtime,
+// minecraft-dependencies, DevLaunch); a content-filtered BMCLAPI repository stays as a last
+// resort for anything else published under net.neoforged.*
+allprojects {
+    repositories.configureEach { repo ->
+        if (repo instanceof MavenArtifactRepository && repo.name != 'NeoForgedMirrorFallback') {
+            def repoUrl = repo.url == null ? '' : repo.url.toString()
+            if (repoUrl.contains('bmclapi2.bangbang93.com') || repoUrl.contains('maven.neoforged.net')) {
+                repo.url = uri(rootProject.file('libs/offline-maven'))
+            }
+        }
+    }
+    repositories.maven {
+        name = 'NeoForgedMirrorFallback'
+        url = uri('https://bmclapi2.bangbang93.com/maven/')
+        content {
+            includeGroup('de.oceanlabs.mcp')
+            includeGroupByRegex('net\\.neoforged.*')
+        }
+    }
+}
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+    mixin {
+        add sourceSets.main, 'createpropulsion.refmap.json'
+        config 'createpropulsion.mixins.json'
     }
     runs {
-        configureEach {
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-            ideName = "NeoForge ${it.name.capitalize()}"
+        client {
+            client()
+            gameDirectory = project.file('run/client')
         }
-        client { client() }
         server {
             server()
-            programArgument '--nogui'
-        }
-        gameTest {
-            type = 'gameTestServer'
+            gameDirectory = project.file('run/server')
         }
     }
     mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
-        }
+        createpropulsion { sourceSet sourceSets.main }
     }
 }
 
-sourceSets.main.resources { srcDirs = ['src/main/resources', 'src/generated/resources'] }
-neoForge.addModdingDependenciesTo(sourceSets.test)
-
-repositories {
-    mavenCentral()
-
-    maven {
-        name = "Modrinth Maven"
-        url = "https://api.modrinth.com/maven"
-        content {
-            includeGroup("maven.modrinth")
-        }
+def libsDir = rootProject.file('libs')
+def localJar = { String name ->
+    File f = new File(libsDir, name)
+    if (!f.exists()) {
+        throw new GradleException("Missing local dependency: ${f}")
     }
-
-    maven {
-        name = "CurseForge Maven"
-        url = "https://cursemaven.com"
-        content {
-            includeGroup("curse.maven")
-        }
-    }
-    maven {
-        name = "create maven"
-        url = "https://maven.tterrag.com/"
-        content {
-            includeGroup("com.simibubi.create")
-            includeGroup("com.jozufozu.flywheel")
-        }
-    }
-    maven {
-        name = "CreateMaven"
-        url = "https://maven.createmod.net"
-    }
-    maven {
-        url = "https://maven.theillusivec4.top/"
-    }
-    maven {
-        name = "Latvian Maven"
-        url = "https://maven.latvian.dev/releases"
-        content {
-            includeGroup("dev.latvian.mods")
-            includeGroup("dev.latvian.apps")
-        }
-    }
-    maven {
-        name = "JitPack"
-        url = "https://jitpack.io"
-        content {
-            includeGroup("com.github.rtyley")
-        }
-    }
-    maven {
-        name = "Kotlin for Forge"
-        url = "https://thedarkcolour.github.io/KotlinForForge/"
-        content {
-            includeGroup("thedarkcolour")
-        }
-    }
-
-    maven {
-        name = "Squiddev maven cct"
-        url = "https://maven.squiddev.cc/"
-        content {
-            includeGroup("cc.tweaked")
-            includeModule("org.squiddev", "Cobalt")
-        }
-    }
-
-    //Mixin^2
-    maven {
-        url = "https://maven.bawnorton.com/releases"
-        content {
-            includeGroup("com.github.bawnorton")
-        }
-    }
-    maven {
-        url = "https://maven.enjarai.dev/mirrors"
-        content {
-            includeGroup("io.github.llamalad7")
-            includeGroup("com.github.bawnorton")
-        }
-    }
-    maven { url = "https://maven.blamejared.com" } // JEI, Vazkii's Mods
-    maven { url = "https://modmaven.dev" }
-    maven { url = "https://api.modrinth.com/maven" }
-    maven { url = "https://www.cursemaven.com" }
-    maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven" } // NeoForge config api port, needed by ponder
-    maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
-    maven { url = "https://maven.ithundxr.dev/snapshots" } // Registrate
-    maven { url = "https://maven.architectury.dev" } // Arch API
-    maven { url = "https://maven.ryanhcode.dev/releases" } // Sable, Offroad, Simulated, Aeronautics
+    f
 }
+
+def mixinExtrasJar = localJar('MixinExtras-0.5.3.jar')
 
 dependencies {
-    //Create
-    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}") {
-        // Exclude optional integrations we do not ship/use locally
-        exclude group: "com.tterrag.registrate", module: "Registrate"
-        exclude group: "dev.ftb.mods", module: "ftb-chunks-neoforge"
-        exclude group: "dev.ftb.mods", module: "ftb-teams-neoforge"
-        exclude group: "dev.ftb.mods", module: "ftb-library-neoforge"
-        exclude group: "info.journeymap", module: "journeymap-api-neoforge"
-        exclude group: "dev.architectury", module: "architectury-neoforge"
-    }
-    implementation "net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}"
-    compileOnly "dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}"
-    implementation "dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}"
-    // Optional compat jars are Forge/older NeoForge; keep as compile-only for API references only
-    compileOnly "curse.maven:createdieselgenerators-869316:6920093"
-    compileOnly "curse.maven:createindustry-693815:7236535"
-    //CC
-    compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_version}"
-    //JEI, create addition, Create: Connected, Jade
-    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:19.25.0.322"
-    runtimeOnly "maven.modrinth:spark:1.10.124-neoforge"
-    runtimeOnly files("libs/createaddition-1.5.10.jar")
-    runtimeOnly files("libs/create_connected-1.3.2-mc${minecraft_version}.jar")
-    runtimeOnly files("libs/Jade-${minecraft_version}-NeoForge-15.10.5.jar")
-    //KFF
-    implementation "thedarkcolour:kotlinforforge-neoforge:5.9.0"
-    //KubeJS API (optional; used for script globals integration)
-    compileOnly "dev.latvian.mods:kubejs-neoforge:2101.7.2-build.336"
-    runtimeOnly "dev.latvian.mods:kubejs-neoforge:2101.7.2-build.336"
-    //VMod - TODO: compileOnly & use for magnet compat https://github.com/SuperSpaceEye/Valkyrien-Ship-Schematics/blob/master/common/src/main/kotlin/net/spaceeye/valkyrien_ship_schematics/interfaces/ICopyableBlock.kt
-    /*
-    compileOnly(annotationProcessor("com.github.bawnorton.mixinsquared:mixinsquared-common:0.3.2-beta.4"))
-    implementation(jarJar("com.github.bawnorton.mixinsquared:mixinsquared-forge:0.3.2-beta.4")) {
-        jarJar.ranged(it, "[0.3.2-beta.4,)")
-    }*/
-    //Mixin Extras
-    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
-    implementation "io.github.llamalad7:mixinextras-neoforge:0.4.1"
+    modImplementation("dev.simulated.deps:create:${minecraft_version}-${create_version}-slim") { transitive = false }
+    modImplementation("dev.simulated.deps:ponder:${minecraft_version}-${ponder_version}") { transitive = false }
+    modImplementation("dev.simulated.deps:registrate:${registrate_version}") { transitive = false }
+    modImplementation("dev.simulated.deps:sable:${minecraft_version}-${sable_version}") { transitive = false }
 
-    //other
-    runtimeOnly "curse.maven:forge-config-api-port-547434:7213611"
-    implementation "com.fasterxml.jackson.core:jackson-annotations:2.18.2"
-    implementation "org.joml:joml-primitives:1.10.0"
+    modCompileOnly("dev.simulated.deps:flywheel:${minecraft_version}-${flywheel_version}") { transitive = false }
+    modRuntimeOnly("dev.simulated.deps:flywheel:${minecraft_version}-${flywheel_version}") { transitive = false }
 
-    //Sable
-    implementation("dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:${sable_version}")
-    api("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:${sable_companion_version}")
-    implementation "dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:${sable_companion_version}"
+    // Veil 1.0.0.296 cannot apply client.pipeline.PoseStackMixin in a named dev environment;
+    // libs/maven hosts a repackaged slim jar with that entry removed so the dev client boots.
+    modImplementation("dev.simulated.deps:veil:${minecraft_version}-${veil_version}-slim-no-posestack") { transitive = false }
 
-    //Simulated https://maven.ryanhcode.dev/#/releases/dev/ryanhcode
-    //https://maven.ryanhcode.dev/#/releases/dev/simulated_team/simulated/simulated-neoforge-1.21.1
-    implementation "dev.simulated_team.simulated:simulated-neoforge-1.21.1:${bundled_version}"
-    //https://maven.ryanhcode.dev/#/releases/dev/eriksonn/aeronautics/aeronautics-neoforge-1.21.1
-    implementation("dev.eriksonn.aeronautics:aeronautics-neoforge-1.21.1:${bundled_version}")
-    //https://maven.ryanhcode.dev/#/releases/dev/ryanhcode/offroad/offroad-neoforge-1.21.1/1.2.1
-    implementation "dev.ryanhcode.offroad:offroad-neoforge-1.21.1:${bundled_version}"
+    // The ported Simulated / Aeronautics / Offroad stack (1.20.1 Forge) this addon builds on.
+    modImplementation("dev.simulated.deps:simulated:${simulated_port_version}") { transitive = false }
+    modImplementation("dev.simulated.deps:aeronautics:${simulated_port_version}") { transitive = false }
+    modImplementation("dev.simulated.deps:offroad:${simulated_port_version}") { transitive = false }
 
-    testImplementation platform("org.junit:junit-bom:5.11.4")
-    testImplementation "org.junit.jupiter:junit-jupiter"
-    testImplementation "com.google.code.gson:gson"
-    testImplementation "cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_version}"
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    // Optional integrations (compile-only: the mod probes for them at runtime).
+    compileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_version}")
+    compileOnly files("${rootProject.file('libs')}/kubejs-forge-2001.6.5-build.16.jar")
+    compileOnly files("${rootProject.file('libs')}/rhino-forge-2001.2.3-build.10.jar")
+
+    compileOnly(files(mixinExtrasJar))
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    annotationProcessor(files(mixinExtrasJar))
 }
 
-tasks.named('test', Test).configure {
-    useJUnitPlatform()
-}
-
-tasks.named('processResources', ProcessResources).configure {
-    var replaceProperties = [
-            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
-            neoforge_version: neoforge_version, neoforge_version_range: neoforge_version_range,
-            neoforge_loader_version_range: neoforge_loader_version_range,
-            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-            mod_authors: mod_authors, mod_description: mod_description,
-            sable_version: sable_version,
+processResources {
+    // src/generated/resources overlaps src/main/resources (loot tables, tags, models).
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    def props = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_loader_version_range: forge_loader_version_range,
+            mod_version            : project.version,
+            mod_id                 : project.findProperty('mod_id') ?: 'createpropulsion',
+            sable_mod_version_range: project.findProperty('sable_mod_version_range') ?: '[2.0.5,3.0.0)'
     ]
-    inputs.properties replaceProperties
-
-    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties
-    }
+    inputs.properties(props)
+    filesMatching('META-INF/mods.toml') { expand props }
+    filesMatching('pack.mcmeta') { expand props }
 }
 
-publishing {
-    publications {
-        register('mavenJava', MavenPublication) {
-            artifact jar
-        }
-    }
-    repositories {
-        maven {
-            url "file://${project.projectDir}/mcmodsrepo"
-        }
-    }
-}
+tasks.withType(Jar).configureEach { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
 
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-}
-
-tasks.named('jar', Jar).configure {
-    from('LICENSE')
-    from('LICENSES') {
-        into 'LICENSES'
-    }
+jar {
     manifest {
         attributes([
-                'Specification-Title'     : mod_id,
-                'Specification-Vendor'    : mod_authors,
-                'Specification-Version'   : '1',
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.jar.archiveVersion,
-                'Implementation-Vendor'   : mod_authors,
-                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+                'MixinConfigs'          : 'createpropulsion.mixins.json',
+                'Specification-Title'   : 'createpropulsion',
+                'Specification-Vendor'  : 'Propulsion Team',
+                'Specification-Version' : '1',
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.version,
+                'Implementation-Vendor' : 'Propulsion Team'
         ])
     }
 }
 
+tasks.withType(JavaCompile).configureEach {
+    doFirst {
+        def apMappings = project.file('build/moddev/artifacts/namedToIntermediate.tsrg')
+        def extra = project.file('tools/mixin-extra-mappings.tsrg')
+        if (apMappings.exists() && extra.exists()) {
+            def marker = '// createpropulsion:mod-mixin-mappings'
+            def text = apMappings.getText('UTF-8')
+            if (!text.contains(marker)) {
+                apMappings.append("\n" + marker + "\n" + extra.getText('UTF-8'), 'UTF-8')
+            }
+        }
+    }
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.fork = true
+    options.forkOptions.jvmArgs = ['-Duser.language=en', '-Duser.country=US', '-Dfile.encoding=UTF-8']
+    options.compilerArgs += ['-Xmaxerrs', '3000']
+    options.compilerArgs += ['-AdisableTargetValidator=true']
+    options.compilerArgs += ['-Aquiet']
+}

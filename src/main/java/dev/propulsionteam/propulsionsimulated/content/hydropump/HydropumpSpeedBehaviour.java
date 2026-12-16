@@ -16,6 +16,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import net.minecraft.util.Mth;
 
 public class HydropumpSpeedBehaviour extends ScrollValueBehaviour {
     public HydropumpSpeedBehaviour(HydropumpBlockEntity pump) {
@@ -27,9 +28,9 @@ public class HydropumpSpeedBehaviour extends ScrollValueBehaviour {
     }
 
     @Override
-    public void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(tag, registries, clientPacket);
-        value = tag.contains("ScrollValue") ? Math.clamp(value, 1, maxSpeed()) : maxSpeed();
+    public void read(CompoundTag tag, boolean clientPacket) {
+        super.read(tag, clientPacket);
+        value = tag.contains("ScrollValue") ? Mth.clamp(value, 1, maxSpeed()) : maxSpeed();
     }
 
     @Override
@@ -41,7 +42,7 @@ public class HydropumpSpeedBehaviour extends ScrollValueBehaviour {
 
     @Override
     public ValueSettings getValueSettings() {
-        return new ValueSettings(0, Math.round((Math.clamp(getValue(), 1, maxSpeed()) - 1) * 100f / (maxSpeed() - 1)));
+        return new ValueSettings(0, Math.round((Mth.clamp(getValue(), 1, maxSpeed()) - 1) * 100f / (maxSpeed() - 1)));
     }
 
     @Override
@@ -52,7 +53,7 @@ public class HydropumpSpeedBehaviour extends ScrollValueBehaviour {
     }
 
     private static int sliderSpeed(int value) {
-        return 1 + Math.round(Math.clamp(value, 0, 100) * (maxSpeed() - 1f) / 100f);
+        return 1 + Math.round(Mth.clamp(value, 0, 100) * (maxSpeed() - 1f) / 100f);
     }
 
     public static int maxSpeed() {

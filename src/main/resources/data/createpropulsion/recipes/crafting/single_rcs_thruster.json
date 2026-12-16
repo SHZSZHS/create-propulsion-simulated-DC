@@ -1,0 +1,19 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        " C ",
+        "IRI",
+        "LPI"
+    ],
+    "key": {
+        "C": { "item": "create:chute" },
+        "I": { "tag": "forge:plates/iron" },
+        "R": { "item": "minecraft:redstone_block" },
+        "L": { "item": "create:redstone_link" },
+        "P": { "tag": "forge:plates/copper" }
+    },
+    "result": {
+        "item": "createpropulsion:single_rcs_thruster",
+        "count": 1
+    }
+}

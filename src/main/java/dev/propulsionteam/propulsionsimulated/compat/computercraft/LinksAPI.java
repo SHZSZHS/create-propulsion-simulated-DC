@@ -13,12 +13,11 @@ import dev.propulsionteam.propulsionsimulated.utility.redstone_link.ShipScopedLi
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.createmod.catnip.data.Couple;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.Item;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
@@ -33,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import net.minecraft.util.Mth;
 
 public class LinksAPI implements ILuaAPI {
     static final String EVENT = "redstone_link";
@@ -102,7 +102,7 @@ public class LinksAPI implements ILuaAPI {
             int now = signal(linkLevel, key, scope);
             if (now != received) {
                 received = now;
-                computer.queueEvent(EVENT, frequencyToLua(key.getFirst()), frequencyToLua(key.getSecond()), now);
+                computer.queueEvent(EVENT, new Object[] {frequencyToLua(key.getFirst()), frequencyToLua(key.getSecond()), now});
             }
         }
 
@@ -123,8 +123,23 @@ public class LinksAPI implements ILuaAPI {
 
         @Override
         public BlockPos getLocation() {
-            return computer.getPosition();
+            return computerPosition();
         }
+    }
+
+    /** CC 1.109.7 has no IComputerSystem#getPosition(); the server-side implementation does. */
+    private net.minecraft.server.level.ServerLevel computerLevel() {
+        if (computer instanceof dan200.computercraft.shared.computer.core.ServerComputer serverComputer) {
+            return serverComputer.getLevel();
+        }
+        return null;
+    }
+
+    private BlockPos computerPosition() {
+        if (computer instanceof dan200.computercraft.shared.computer.core.ServerComputer serverComputer) {
+            return serverComputer.getPosition();
+        }
+        return BlockPos.ZERO;
     }
 
     private static RedstoneLinkNetworkHandler handler() {
@@ -132,7 +147,7 @@ public class LinksAPI implements ILuaAPI {
     }
 
     private ServerLevel level() throws LuaException {
-        ServerLevel level = computer.getLevel();
+        ServerLevel level = computerLevel();
         if (level == null) throw new LuaException("Computer is not in a world");
         if (linkLevel != null && linkLevel != level) clear();
         linkLevel = level;
@@ -150,7 +165,7 @@ public class LinksAPI implements ILuaAPI {
 
     @Nullable
     private SubLevel ownShip(ServerLevel level) {
-        return ShipScopedLinks.subLevelOf(level, computer.getPosition());
+        return ShipScopedLinks.subLevelOf(level, computerPosition());
     }
 
     private void requireShip(ServerLevel level, Scope scope) throws LuaException {
@@ -201,7 +216,7 @@ public class LinksAPI implements ILuaAPI {
         if (item.get() == Items.AIR) return Frequency.EMPTY;
 
         ItemStack stack = new ItemStack(item.get());
-        if (color != null) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(color, true));
+        if (color != null) stack.getOrCreateTagElement("display").putInt("color", 0xFF000000 | (color & 0xFFFFFF));
         return Frequency.of(stack);
     }
 
@@ -209,11 +224,11 @@ public class LinksAPI implements ILuaAPI {
         ItemStack stack = frequency.getStack();
         if (stack.isEmpty()) return "";
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        DyedItemColor color = stack.get(DataComponents.DYED_COLOR);
-        if (color == null) return id;
+        CompoundTag display = stack.getTagElement("display");
+        if (display == null || !display.contains("color")) return id;
         Map<String, Object> out = new HashMap<>();
         out.put("item", id);
-        out.put("color", color.rgb());
+        out.put("color", display.getInt("color") & 0xFFFFFF);
         return out;
     }
 
@@ -254,7 +269,7 @@ public class LinksAPI implements ILuaAPI {
                 throw new LuaException("Signal #" + i + " scope must be a string");
             }
             Scope scope = scope(Optional.ofNullable((String) scopeName));
-            int clamped = Math.clamp(strength.intValue(), 0, 15);
+            int clamped = Mth.clamp(strength.intValue(), 0, 15);
             if (clamped > 0) {
                 requireShip(level, scope);
                 if (!transmitters.containsKey(key)) newKeys.add(key);
@@ -272,7 +287,7 @@ public class LinksAPI implements ILuaAPI {
     }
 
     private void send(ServerLevel level, Couple<Frequency> key, int strength, Scope scope) throws LuaException {
-        strength = Math.clamp(strength, 0, 15);
+        strength = Mth.clamp(strength, 0, 15);
         VirtualLink existing = transmitters.get(key);
         if (strength == 0) {
             if (existing != null) remove(level, transmitters, existing);

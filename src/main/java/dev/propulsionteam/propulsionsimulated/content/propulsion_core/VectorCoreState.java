@@ -1,34 +1,28 @@
 package dev.propulsionteam.propulsionsimulated.content.propulsion_core;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.propulsionteam.propulsionsimulated.registries.PropulsionDataComponents;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
+/**
+ * Visual/behavioural state of the Vector Core item.
+ *
+ * <p>1.21 stores this in a {@code DataComponentType} (see upstream
+ * {@code PropulsionDataComponents.VECTOR_CORE_STATE}). 1.20.1 has no data component API, so the
+ * same five values are persisted in the stack's {@code VectorCore} NBT tag. Keeping the accessor
+ * API identical means the item, renderer and tooltip code is untouched apart from this class.</p>
+ */
 public record VectorCoreState(boolean enabled, boolean depleted, long changedAt, float phase, long flashedAt) {
     public static final int FADE_TICKS = 20;
     private static final int PHASE_PERIOD = 120;
     private static final int FLASH_TICKS = 14;
 
-    public static final Codec<VectorCoreState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.BOOL.fieldOf("enabled").forGetter(VectorCoreState::enabled),
-            Codec.BOOL.optionalFieldOf("depleted", false).forGetter(VectorCoreState::depleted),
-            Codec.LONG.fieldOf("changed_at").forGetter(VectorCoreState::changedAt),
-            Codec.FLOAT.fieldOf("phase").forGetter(VectorCoreState::phase),
-            Codec.LONG.optionalFieldOf("flashed_at", 0L).forGetter(VectorCoreState::flashedAt)
-    ).apply(instance, VectorCoreState::new));
-
-    public static final StreamCodec<ByteBuf, VectorCoreState> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, VectorCoreState::enabled,
-            ByteBufCodecs.BOOL, VectorCoreState::depleted,
-            ByteBufCodecs.VAR_LONG, VectorCoreState::changedAt,
-            ByteBufCodecs.FLOAT, VectorCoreState::phase,
-            ByteBufCodecs.VAR_LONG, VectorCoreState::flashedAt,
-            VectorCoreState::new);
+    private static final String TAG_ROOT = "VectorCore";
+    private static final String TAG_ENABLED = "enabled";
+    private static final String TAG_DEPLETED = "depleted";
+    private static final String TAG_CHANGED_AT = "changed_at";
+    private static final String TAG_PHASE = "phase";
+    private static final String TAG_FLASHED_AT = "flashed_at";
 
     public static boolean isEnabled(ItemStack stack) {
         VectorCoreState state = get(stack);
@@ -72,7 +66,23 @@ public record VectorCoreState(boolean enabled, boolean depleted, long changedAt,
     }
 
     private static VectorCoreState get(ItemStack stack) {
-        return stack.get(PropulsionDataComponents.VECTOR_CORE_STATE.get());
+        CompoundTag tag = stack.getTagElement(TAG_ROOT);
+        if (tag == null || !tag.contains(TAG_CHANGED_AT)) return null;
+        return new VectorCoreState(
+                !tag.contains(TAG_ENABLED) || tag.getBoolean(TAG_ENABLED),
+                tag.getBoolean(TAG_DEPLETED),
+                tag.getLong(TAG_CHANGED_AT),
+                tag.getFloat(TAG_PHASE),
+                tag.getLong(TAG_FLASHED_AT));
+    }
+
+    private static void store(ItemStack stack, VectorCoreState state) {
+        CompoundTag tag = stack.getOrCreateTagElement(TAG_ROOT);
+        tag.putBoolean(TAG_ENABLED, state.enabled);
+        tag.putBoolean(TAG_DEPLETED, state.depleted);
+        tag.putLong(TAG_CHANGED_AT, state.changedAt);
+        tag.putFloat(TAG_PHASE, state.phase);
+        tag.putLong(TAG_FLASHED_AT, state.flashedAt);
     }
 
     private static boolean update(ItemStack stack, boolean enabled, boolean depleted, long gameTime) {
@@ -86,12 +96,11 @@ public record VectorCoreState(boolean enabled, boolean depleted, long changedAt,
         float phase = old.phase;
         boolean spinning = enabled && !depleted;
         if (spinning != old.spinning()) {
-            long elapsed = Mth.clamp(gameTime - old.changedAt, 0, FADE_TICKS);
+            long elapsed = Math.max(0L, Math.min(gameTime - old.changedAt, FADE_TICKS));
             changedAt = gameTime - (FADE_TICKS - elapsed);
             phase = wrap(old.phaseAt(gameTime) - travel(spinning, gameTime - changedAt));
         }
-        stack.set(PropulsionDataComponents.VECTOR_CORE_STATE.get(),
-                new VectorCoreState(enabled, depleted, changedAt, phase, gameTime));
+        store(stack, new VectorCoreState(enabled, depleted, changedAt, phase, gameTime));
         return true;
     }
 

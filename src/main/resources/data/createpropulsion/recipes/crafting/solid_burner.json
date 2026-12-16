@@ -1,0 +1,25 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "CCC",
+        "ABA",
+        "III"
+    ],
+    "key": {
+        "A": {
+            "item": "create:andesite_alloy"
+        },
+        "C": {
+            "tag": "forge:plates/copper"
+        },
+        "B": {
+            "item": "minecraft:blast_furnace"
+        },
+        "I": {
+            "tag": "forge:plates/iron"
+        }
+    },
+    "result": {
+        "item": "createpropulsion:solid_burner"
+    }
+}

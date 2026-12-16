@@ -15,19 +15,20 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import net.minecraft.util.Mth;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
 public class ToolgunLaserHandler {
     private static final double RANGE = 128;
     private static final int COLOR = 0xFFFFFF;
@@ -80,7 +81,7 @@ public class ToolgunLaserHandler {
             Vec3 end = Sable.HELPER.projectOutOfSubLevel(mc.level, hit.getLocation());
             ToolgunRenderHandler.fire(hand, start, end, hit.getType() == HitResult.Type.BLOCK);
             if (hit.getType() == HitResult.Type.BLOCK) {
-                double time = mc.level.getGameTime() + camera.getPartialTickTime();
+                double time = mc.level.getGameTime() + mc.getFrameTime();
                 impacts.put(new OutlineKey(hit.getBlockPos().immutable()), new Impact(mc.level, time));
             }
         }
@@ -97,7 +98,7 @@ public class ToolgunLaserHandler {
     }
 
     static float outlineAlpha(double age) {
-        return (float) Math.clamp(1 - age / OUTLINE_FADE_TICKS, 0, 1);
+        return (float) Mth.clamp(1 - age / OUTLINE_FADE_TICKS, 0, 1);
     }
 
     private static void updateOutlines(double time) {
@@ -129,7 +130,7 @@ public class ToolgunLaserHandler {
     public static void onRenderLevel(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            double time = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(true);
+            double time = mc.level.getGameTime() + event.getPartialTick();
             updateOutlines(time);
         }
     }

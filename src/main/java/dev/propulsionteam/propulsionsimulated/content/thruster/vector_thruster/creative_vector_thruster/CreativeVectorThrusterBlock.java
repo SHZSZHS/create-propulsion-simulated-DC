@@ -23,16 +23,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class CreativeVectorThrusterBlock extends VectorThrusterBlock implements IWrenchable {
-    public static final MapCodec<CreativeVectorThrusterBlock> CODEC = simpleCodec(CreativeVectorThrusterBlock::new);
 
     public CreativeVectorThrusterBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends net.minecraft.world.level.block.DirectionalBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     @SuppressWarnings("unchecked")

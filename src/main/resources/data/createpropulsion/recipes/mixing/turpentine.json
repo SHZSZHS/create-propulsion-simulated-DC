@@ -1,0 +1,19 @@
+{
+    "type": "create:mixing",
+    "ingredients": [
+        {
+            "item": "createpropulsion:pine_resin"
+        },
+        {
+            "type": "forge:single",
+            "amount": 250,
+            "fluid": "minecraft:water"
+        }
+    ],
+    "results": [
+        {
+            "amount": 250,
+            "item": "createpropulsion:turpentine"
+        }
+    ]
+}

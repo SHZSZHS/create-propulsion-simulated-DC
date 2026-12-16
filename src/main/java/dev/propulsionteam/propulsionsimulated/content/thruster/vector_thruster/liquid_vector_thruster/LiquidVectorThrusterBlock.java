@@ -14,16 +14,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import javax.annotation.Nonnull;
 
 public class LiquidVectorThrusterBlock extends VectorThrusterBlock {
-    public static final MapCodec<LiquidVectorThrusterBlock> CODEC = simpleCodec(LiquidVectorThrusterBlock::new);
 
     public LiquidVectorThrusterBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends DirectionalBlock> codec() {
-        return CODEC;
-    }
 
 
     @Override

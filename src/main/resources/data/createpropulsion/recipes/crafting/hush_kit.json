@@ -1,0 +1,17 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "NI ",
+        " WI",
+        "NI "
+    ],
+    "key": {
+        "N": { "item": "minecraft:iron_nugget" },
+        "I": { "tag": "forge:plates/iron" },
+        "W": { "tag": "minecraft:wool" }
+    },
+    "result": {
+        "item": "createpropulsion:hush_kit",
+        "count": 1
+    }
+}

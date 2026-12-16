@@ -32,6 +32,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 
 public class ThrustersAPI implements ILuaAPI {
     private static final int ALLOCATION_SWEEPS = 200;
@@ -68,7 +70,7 @@ public class ThrustersAPI implements ILuaAPI {
     }
 
     private static String type(@Nullable AbstractComputerBehaviour behaviour) {
-        return behaviour instanceof ComputerBehaviour own ? own.getPeripheral().getType() : "thruster";
+        return behaviour instanceof ComputerBehaviour own && own.getPeripheral() != null ? own.getPeripheral().getType() : "thruster";
     }
 
     private static List<Entry> scan(ShipContext ship) {
@@ -291,10 +293,10 @@ public class ThrustersAPI implements ILuaAPI {
         for (int i = 0; i < n; i++) {
             Double previous = warmStart.get(entries.get(i).id());
             if (previous == null || !Double.isFinite(previous)) continue;
-            u[i] = Math.clamp(previous, 0.0, entries.get(i).maxPn());
+            u[i] = Mth.clamp(previous, 0.0, entries.get(i).maxPn());
             for (int k = 0; k < 6; k++) residual[k] += columns[i][k] * u[i];
         }
-        int sweeps = (int) Math.clamp(ALLOCATION_WORK / Math.max(n, 1), 1L, (long) ALLOCATION_SWEEPS);
+        int sweeps = (int) Mth.clamp(ALLOCATION_WORK / Math.max(n, 1), 1L, (long) ALLOCATION_SWEEPS);
         for (int sweep = 0; sweep < sweeps; sweep++) {
             double change = 0;
             for (int i = 0; i < n; i++) {
@@ -302,7 +304,7 @@ public class ThrustersAPI implements ILuaAPI {
                 double gradient = damping * u[i];
                 for (int k = 0; k < 6; k++) gradient += a[k] * residual[k];
                 double max = entries.get(i).maxPn();
-                double delta = Math.clamp(u[i] - gradient / (norms[i] + damping), 0.0, max) - u[i];
+                double delta = Mth.clamp(u[i] - gradient / (norms[i] + damping), 0.0, max) - u[i];
                 if (delta == 0) continue;
                 for (int k = 0; k < 6; k++) residual[k] += a[k] * delta;
                 u[i] += delta;
@@ -318,7 +320,7 @@ public class ThrustersAPI implements ILuaAPI {
         if (e.blockEntity() instanceof AbstractThrusterBlockEntity thruster) {
             ThrusterComputerHelpers.setThrottleNormalized(thruster, throttle);
         } else if (e.blockEntity() instanceof RcsThrusterBlockEntity rcs) {
-            rcs.setNozzleOverride(e.nozzle(), (float) Math.clamp(throttle, 0.0, 1.0));
+            rcs.setNozzleOverride(e.nozzle(), (float) Mth.clamp(throttle, 0.0, 1.0));
         }
         controlled.add(e.blockEntity());
     }

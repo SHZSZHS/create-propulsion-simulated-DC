@@ -1,11 +1,7 @@
 package dev.propulsionteam.propulsionsimulated.content.thruster;
 
-import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import org.joml.Vector3d;
 
-@JsonAutoDetect(
-        fieldVisibility = JsonAutoDetect.Visibility.ANY
-)
 public class ThrusterData {
     public ThrusterData() {}
 

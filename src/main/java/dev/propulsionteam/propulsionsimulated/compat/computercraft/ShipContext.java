@@ -47,8 +47,9 @@ final class ShipContext {
 
     @Nullable
     static ShipContext of(IComputerSystem computer) {
-        ServerLevel level = computer.getLevel();
-        BlockPos pos = computer.getPosition();
+        if (!(computer instanceof dan200.computercraft.shared.computer.core.ServerComputer serverComputer)) return null;
+        ServerLevel level = serverComputer.getLevel();
+        BlockPos pos = serverComputer.getPosition();
         if (level == null || pos == null) return null;
         synchronized (CACHE) {
             ShipContext cached = CACHE.get(computer);

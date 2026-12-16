@@ -9,25 +9,25 @@ import dev.propulsionteam.propulsionsimulated.registries.PropulsionItems;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.resources.PlayerSkin;
+
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.ClientHooks;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.ForgeHooksClient;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
 import org.joml.Matrix4f;
 
 import java.util.LinkedList;
 
-@EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CreatePropulsion.ID, value = Dist.CLIENT)
 public class ToolgunRenderHandler extends ZapperRenderHandler {
     private static ToolgunRenderHandler instance = new ToolgunRenderHandler();
     static final Vec3 HANDLE_GRIP = new Vec3((4.90119 - Math.sqrt(0.125)) / 16,
@@ -71,12 +71,12 @@ public class ToolgunRenderHandler extends ZapperRenderHandler {
 
         poseStack.pushPose();
         var model = mc.getItemRenderer().getModel(stack, mc.level, player, player.getId() + context.ordinal());
-        ClientHooks.handleCameraTransforms(poseStack, model, context, !rightHand);
+        ForgeHooksClient.handleCameraTransforms(poseStack, model, context, !rightHand);
         poseStack.translate(-0.5, -0.5, -0.5);
-        Matrix4f hand = handPose(poseStack.last().pose(), rightHand, player.getSkin().model() == PlayerSkin.Model.SLIM);
+        Matrix4f hand = handPose(poseStack.last().pose(), rightHand, "slim".equals(player.getModelName()));
         poseStack.setIdentity();
-        poseStack.mulPose(hand);
-        RenderSystem.setShaderTexture(0, player.getSkin().texture());
+        poseStack.mulPoseMatrix(hand);
+        RenderSystem.setShaderTexture(0, player.getSkinTextureLocation());
         var renderer = (PlayerRenderer) mc.getEntityRenderDispatcher().getRenderer(player);
         if (rightHand) {
             renderer.renderRightHand(poseStack, buffers, light, player);
@@ -136,7 +136,7 @@ public class ToolgunRenderHandler extends ZapperRenderHandler {
     }
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && !mc.isPaused()) {
             instance.tick();

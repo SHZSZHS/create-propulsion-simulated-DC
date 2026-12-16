@@ -1,28 +1,31 @@
 package dev.propulsionteam.propulsionsimulated.worldgen;
 
-import com.mojang.serialization.MapCodec;
+import com.google.gson.JsonObject;
 import dev.propulsionteam.propulsionsimulated.CreatePropulsion;
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.conditions.ICondition;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.common.crafting.CraftingHelper;
+import net.minecraftforge.common.crafting.conditions.ICondition;
+import net.minecraftforge.common.crafting.conditions.IConditionSerializer;
 
+/**
+ * Recipe/worldgen condition: {@code createpropulsion:worldgen_enabled}.
+ * 1.20.1 Forge registers conditions through {@link CraftingHelper#register(ResourceLocation, IConditionSerializer)}.
+ */
 public final class WorldgenEnabledCondition implements ICondition {
+    public static final ResourceLocation ID = new ResourceLocation(CreatePropulsion.ID, "worldgen_enabled");
     public static final WorldgenEnabledCondition INSTANCE = new WorldgenEnabledCondition();
-
-    private static final DeferredRegister<MapCodec<? extends ICondition>> CONDITION_CODECS =
-            DeferredRegister.create(NeoForgeRegistries.Keys.CONDITION_CODECS, CreatePropulsion.ID);
-
-    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<WorldgenEnabledCondition>> CODEC =
-            CONDITION_CODECS.register("worldgen_enabled", () -> MapCodec.unit(INSTANCE));
 
     private WorldgenEnabledCondition() {
     }
 
-    public static void register(IEventBus modBus) {
-        CONDITION_CODECS.register(modBus);
+    public static void register() {
+        CraftingHelper.register(new Serializer());
+    }
+
+    @Override
+    public ResourceLocation getID() {
+        return ID;
     }
 
     @Override
@@ -31,12 +34,23 @@ public final class WorldgenEnabledCondition implements ICondition {
     }
 
     @Override
-    public MapCodec<? extends ICondition> codec() {
-        return CODEC.get();
+    public String toString() {
+        return ID.toString();
     }
 
-    @Override
-    public String toString() {
-        return CreatePropulsion.ID + ":worldgen_enabled";
+    public static final class Serializer implements IConditionSerializer<WorldgenEnabledCondition> {
+        @Override
+        public void write(JsonObject json, WorldgenEnabledCondition value) {
+        }
+
+        @Override
+        public WorldgenEnabledCondition read(JsonObject json) {
+            return INSTANCE;
+        }
+
+        @Override
+        public ResourceLocation getID() {
+            return ID;
+        }
     }
 }

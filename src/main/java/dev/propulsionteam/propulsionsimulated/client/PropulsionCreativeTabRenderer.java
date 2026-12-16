@@ -7,8 +7,6 @@ import dev.simulated_team.simulated.client.sections.SimulatedSection;
 import dev.simulated_team.simulated.index.SimResourceManagers;
 import dev.simulated_team.simulated.mixin.accessor.CreativeModeInventoryScreenAccessor;
 import dev.simulated_team.simulated.registrate.simulated_tab.SimulatedCreativeTab;
-import foundry.veil.api.client.color.Color;
-import foundry.veil.api.client.color.Colorc;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -49,30 +47,46 @@ public final class PropulsionCreativeTabRenderer {
         RenderSystem.disableDepthTest();
     }
 
+    private static final int BANNER_FRAME_HEIGHT = 18;
+    private static final int BANNER_FRAME_TIME_MS = 150;
+
     private static void renderSection(
             SimulatedSection section, GuiGraphics graphics, int mouseX, int mouseY, int left, int top, int y) {
         int width = 162;
-        int height = 18;
-        ResourceLocation bannerTexture = section.sprite();
+        int height = BANNER_FRAME_HEIGHT;
 
+        // 与 SimulatedCreativeTab 共用同一套 banner 贴图：自建 DynamicTexture + 帧数取自图片高度，
+        // 绕开 GeckoLib AnimatableTexture 对资源路径的接管（否则条幅被竖向拉长且不播动画）。
+        SimulatedCreativeTab.BannerSprite banner = SimulatedCreativeTab.bannerSprite(section);
+        int bannerFrames = banner.frames();
+
+        int frame = 0;
         if (section.animateOnHover()) {
-            boolean hovering = mouseX >= left
-                    && mouseX <= left + width
-                    && mouseY >= top + y
-                    && mouseY <= top + y + height;
-            SimulatedCreativeTab.setPlaying(bannerTexture, hovering);
+            boolean hovering = mouseX >= left && mouseX <= left + width && mouseY >= top + y && mouseY <= top + y + height;
+            if (hovering) {
+                frame = (int) ((net.minecraft.Util.getMillis() / BANNER_FRAME_TIME_MS) % bannerFrames);
+            }
         }
 
-        graphics.blitSprite(bannerTexture, 0, y, width, height);
+        graphics.blit(banner.location(), 0, y, 0f, frame * (float) height, width, height, width, bannerFrames * height);
 
         Font font = Minecraft.getInstance().font;
         Component text = section.title().text();
         int textWidth = font.width(text);
-        Colorc background = section.title().background();
-        graphics.fill(2, y + 2, textWidth + 8, y + height - 2, background.argb());
+        int background = section.title().background();
+        graphics.fill(2, y + 2, textWidth + 8, y + height - 2, background);
 
-        Colorc light = section.title().color();
-        Colorc dark = section.title().secondaryColor().orElse(light.darken(0.2f, new Color()));
-        SimulatedCreativeTab.drawAuraText(graphics, text, dark.argb(), light.argb(), 5, y + 5);
+        int light = section.title().color();
+        int dark = section.title().secondaryColor().orElse(darken(light, 0.2f));
+        SimulatedCreativeTab.drawAuraText(graphics, text, dark, light, 5, y + 5);
+    }
+
+    private static int darken(int argb, float amount) {
+        int alpha = (argb >> 24) & 0xFF;
+        int red = (argb >> 16) & 0xFF;
+        int green = (argb >> 8) & 0xFF;
+        int blue = argb & 0xFF;
+        float factor = 1.0f - amount;
+        return (alpha << 24) | (Math.round(red * factor) << 16) | (Math.round(green * factor) << 8) | Math.round(blue * factor);
     }
 }
